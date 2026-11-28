@@ -1,18 +1,28 @@
 /* places.js — where she can ride to: the catalogue of places, which of them are hers, and their postcards.
    Always loaded and small; the 3D of a place is fetched only when she rides there (loadRide in app.js).
 
-     DU.places.LIST                  [{ id, name, price, kind: 'city' | 'sky', files: [...], ready }]
+     DU.places.LIST                  [{ id, name, price, kind: 'city' | 'sky' | 'land', files: [...], ready, via? }]
+                                     via: 'airport' marks a country: she flies there from the airport (see 7 below)
      DU.places.get(id)               → the entry, or null
+     DU.places.home()                → the places of the home picker ("לאן רוכבים?"), in its order
+     DU.places.abroad()              → the countries of the departures board ("לאן טסים?"), in its order
+     DU.places.isAbroad(id)          → true for a country
      DU.places.owns(id) / buy(id)    ownership key in the store: 'place:<id>' (a place that costs nothing is hers)
-     DU.places.open(id)              → true when she can ride there now (hers, and ready)
-     DU.places.cur() / select(id)    the place she chose last (saved in store.data.place); 'school' until she chooses
+     DU.places.open(id)              → true when she can ride there now (hers, and ready; a country also needs
+                                     the airport to be open: there is no other way to it)
+     DU.places.cur() / select(id)    the HOME place she chose last (saved in store.data.place); 'school' until she
+                                     chooses. A country is never selected: a ride with no place goes to a home place
+     DU.places.stamped(id) / stamp(id)   her passport: store.data.stamps[id]. stamp() inks the stamp of a country
+                                     (→ true when it is new); app.js calls it when she arrives there
      DU.places.card(id)              → the postcard of the place: an <svg> string (viewBox 0 0 400 300, drawn here)
+     DU.places.flag(id)              → the flag of a country: an <svg> string (viewBox 0 0 60 40), '' for other places
    The picker ("לאן רוכבים?") that shows the postcards is in app.js (pickPlace); css/places.css is its look.
+   The departures board and the flight are fly.js (DU.fly), opened by DU.app.showFly.
 
    ======================= THE CONTRACT: how a place plugs into the ride =======================
    1. The catalogue entry (LIST below). files = what loadRide fetches for this place, in order, after the
       common ride files (three.js, ride-kit, ride-models, ride-world, ride-bike, ride-rider, ride, ride-garage).
-      ready: false → the picker shows a "בקרוב" card that cannot be bought or ridden.
+      ready: false → the picker (or the departures board) shows a "בקרוב" card that cannot be bought or ridden.
 
    2. Baked street data of a city place registers itself:
         (DU.RIDE_DATA_OF = DU.RIDE_DATA_OF || {})[id] = { step, length, route, streets, cross, end: { x, z, a },
@@ -39,11 +49,13 @@
           scenery(api),               puts what stands along the way and at the end into the scene.
                                       Default: DU.ride.std.scenery = the balloon arch + her friends at the end.
           update(dt, api),            called every frame, after the camera and the world were moved.
-          texts: { start, arrive, row, arch, archBack, enter },
+          texts: { start, arrive, row, arch, archBack, enter, fly },
                                       start "רוכבים ל…!" (the opening title) · arrive "הגעת ל…!" (the arrival line) ·
                                       row (the end-card row) · arch / archBack (the two banners of the arch) ·
-                                      enter (the door button; only the school has a door).
+                                      enter (the door button; only the school has a door) ·
+                                      fly (the button to the departures board; only the airport has one).
                                       Default: made from the name in the catalogue; arch 'הגענו!' / 'כל הכבוד!'.
+                                      In a country the default start is "רוכבים ב…!" (she is already there).
           icon,                       an <svg viewBox="0 0 48 48"> string, drawn like the icons in DU.ride.ICON:
                                       the end of the progress bar and the end-card row. Default: a little flag.
           sound(api),                 the arrival sound. Default: a soft chime (api.sfx.chime).
@@ -90,6 +102,15 @@
       roadEnd (where the car streets end and the bike paths begin), humps, blvd, kiosk, keep (clearings for a
       welcome scene), Templer houses (buildings of kind 't'), a river (an area of kind 'river').
       ride-data-sarona.js / ride-place-sarona.js and the two files of Yarkon Park are worked examples of a city place.
+
+   7. Flying. The airport is a home place like any other; when she arrives there the end card offers
+      "לטוס לארץ אחרת", which opens the departures board (DU.app.showFly → fly.js). A country is a catalogue entry
+      with via: 'airport': it never shows in the home picker, is bought on the board (Cyprus is free), and is
+      reached only by the flight. Its ride is an ordinary place module (DU.RIDE_PLACE[id]); the game around it
+      differs in three things, all taken from `via`: the progress bar starts with a plane instead of her house,
+      the opening title is "רוכבים ב…!", and the end card reads "לטוס הביתה" · "עוד רכיבה" · "ארץ אחרת".
+      The ride of a country begins where she lands, so its route should start at that country's little airport gate.
+      When she arrives, the stamp of the country is inked in her passport.
    ============================================================================================== */
 (function () {
   'use strict';
@@ -98,29 +119,51 @@
 
   /* The prices: a ride pays about 250–370 stars and a finished character about 900–1600 (most often near 1250),
      so the first place opens within one sitting and Dinosaur City, the dearest thing in the game, after a few. */
+  /* The places on generated routes (the forest, the airport, every country) are built with the land kit:
+     LAND = the kit's files, then the place's models file if it has one (js/ride-place-<id>-models.js), then its own
+     file. The forest and the airport start on her real street, so they fetch the baked streets (ride-data.js) first. */
+  const LAND = ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js'];
+  const land = (id, street, models, extra) => (street ? ['js/ride-data.js'] : []).concat(LAND, extra || [], models ? ['js/ride-place-' + id + '-models.js'] : [], ['js/ride-place-' + id + '.js']);
+  /* a country: she flies there from the airport. Every country costs the same; Cyprus, the nearest, is a present */
+  const country = (id, name, price, ready, extra) => ({ id, name, price, kind: 'land', via: 'airport', files: land(id, false, true, extra), ready: !!ready });
   PL.LIST = [
     { id: 'school', name: 'בית הספר', price: 0, kind: 'city', files: ['js/ride-data.js'], ready: true },
     { id: 'sarona', name: 'שרונה', price: 500, kind: 'city', files: ['js/ride-data-sarona.js', 'js/ride-place-sarona.js'], ready: true },
     { id: 'yarkon', name: 'פארק הירקון', price: 1000, kind: 'city', files: ['js/ride-data-yarkon.js', 'js/ride-place-yarkon.js'], ready: true },
+    { id: 'forest', name: 'היער', price: 600, kind: 'land', files: land('forest', true), ready: true },
+    { id: 'airport', name: 'נמל התעופה', price: 1200, kind: 'land', files: land('airport', true, true), ready: true },
     { id: 'dino', name: 'עיר הדינוזאורים', price: 3000, kind: 'sky', files: ['js/ride-data.js', 'js/ride-sky.js', 'js/ride-sky-models.js', 'js/ride-sky-scene.js', 'js/ride-sky-city.js', 'js/ride-sky-world.js', 'js/ride-place-dino.js'], ready: true },
-    { id: 'forest', name: 'היער', price: 600, kind: 'land', files: ['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-forest.js'], ready: true },
-    { id: 'japan', name: 'יפן', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-east.js', 'js/ride-place-japan-models.js', 'js/ride-place-japan.js'], ready: true },
-    { id: 'china', name: 'סין', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-east.js', 'js/ride-place-china-models.js', 'js/ride-place-china.js'], ready: true },
-    { id: 'england', name: 'אנגליה', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-england-models.js', 'js/ride-place-england.js'], ready: true },
-    { id: 'france', name: 'צרפת', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-france-models.js', 'js/ride-place-france.js'], ready: true },
-    { id: 'airport', name: 'נמל התעופה', price: 1200, kind: 'land', files: ['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-airport-models.js', 'js/ride-place-airport.js'], ready: true },
-    { id: 'romania', name: 'רומניה', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-airport-models.js', 'js/ride-place-romania-models.js', 'js/ride-place-romania.js'], ready: true },
+    country('cyprus', 'קפריסין', 0, false),
+    country('england', 'אנגליה', 800, true),
+    country('france', 'צרפת', 800, true),
+    country('japan', 'יפן', 800, true, ['js/ride-east.js']), // ride-east.js: what Japan and China share
+    country('china', 'סין', 800, true, ['js/ride-east.js']),
+    country('ukraine', 'אוקראינה', 800, false),
+    country('romania', 'רומניה', 800, true, ['js/ride-place-airport-models.js']), // its little airport is the airport's terminal
   ];
   PL.HOME = 'school'; // always hers, always there
 
   PL.get = (id) => PL.LIST.find((p) => p.id === id) || null;
+  PL.home = () => PL.LIST.filter((p) => !p.via);
+  PL.abroad = () => PL.LIST.filter((p) => !!p.via);
+  PL.isAbroad = (id) => { const p = PL.get(id); return !!p && !!p.via; };
   PL.price = (id) => { const p = PL.get(id); return p ? p.price || 0 : 0; };
   PL.owns = (id) => !!PL.get(id) && (!PL.price(id) || DU.store.owns('place:' + id));
   /* a place that is not ready yet cannot be bought */
   PL.buy = (id) => { const p = PL.get(id); return !!p && (PL.owns(id) || (!!p.ready && DU.store.buy('place:' + id, p.price))); };
-  PL.open = (id) => { const p = PL.get(id); return !!p && !!p.ready && PL.owns(id); };
-  PL.cur = () => { const id = DU.store.data.place; return PL.open(id) ? id : PL.HOME; };
-  PL.select = function (id) { if (!PL.open(id)) return false; DU.store.data.place = id; DU.store.save(); return true; };
+  /* a country is open only while the airport is: also the one that costs nothing */
+  PL.open = (id) => { const p = PL.get(id); return !!p && !!p.ready && PL.owns(id) && (!p.via || PL.open(p.via)); };
+  PL.cur = () => { const id = DU.store.data.place; return PL.open(id) && !PL.isAbroad(id) ? id : PL.HOME; };
+  PL.select = function (id) { if (!PL.open(id) || PL.isAbroad(id)) return false; DU.store.data.place = id; DU.store.save(); return true; };
+  /* her passport: one stamp for every country she has ridden in */
+  PL.stamped = (id) => !!(DU.store.data.stamps && DU.store.data.stamps[id]);
+  PL.stamp = function (id) {
+    if (!PL.isAbroad(id) || PL.stamped(id)) return false;
+    const d = DU.store.data;
+    if (!d.stamps || typeof d.stamps !== 'object') d.stamps = {};
+    d.stamps[id] = 1; DU.store.save(true);
+    return true;
+  };
 
   /* ---------------- the postcards (viewBox 0 0 400 300; the middle 300×225 is what every screen shows) ---------------- */
   const n = (v) => Math.round(v * 10) / 10;
@@ -132,6 +175,20 @@
   const lg = (id, stops, more = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${more}>${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
   const cloud = (x, y, s, f = '#fff', op = 1) => `<g fill="${f}" fill-opacity="${op}">${el(x, y, s * 1.5, s * 0.5, f)}${ci(x - s * 0.6, y - s * 0.3, s * 0.55, f)}${ci(x + s * 0.1, y - s * 0.55, s * 0.72, f)}${ci(x + s * 0.8, y - s * 0.22, s * 0.48, f)}</g>`;
   const tree = (x, y, s, c = '#7fcf88', c2 = '#98dc9c') => re(x - s * 0.09, y - s * 0.5, s * 0.18, s * 0.55, '#b98f72', `rx="${n(s * 0.05)}"`) + ci(x, y - s * 0.86, s * 0.48, c) + ci(x - s * 0.3, y - s * 0.62, s * 0.34, c) + ci(x + s * 0.32, y - s * 0.6, s * 0.36, c) + ci(x - s * 0.1, y - s * 0.98, s * 0.26, c2) + ci(x + s * 0.2, y - s * 0.8, s * 0.2, c2);
+  /* a fir: three tiers and a point (x = its middle, y = its foot, h = how tall) */
+  const fir = (x, y, h, c) => pa(`M${n(x)} ${n(y - h)}L${n(x + h * 0.2)} ${n(y - h * 0.58)}H${n(x + h * 0.1)}L${n(x + h * 0.28)} ${n(y - h * 0.26)}H${n(x + h * 0.13)}L${n(x + h * 0.34)} ${n(y)}H${n(x - h * 0.34)}L${n(x - h * 0.13)} ${n(y - h * 0.26)}H${n(x - h * 0.28)}L${n(x - h * 0.1)} ${n(y - h * 0.58)}H${n(x - h * 0.2)}Z`, c);
+  /* a little airliner flying to the left, about 110 long, drawn around its middle (c = its colour, c2 = the tail;
+     plain = all of it in c, for a sign) */
+  const plane = (c, c2, plain) => {
+    const body = plain ? c : '#fff', far = plain ? c : '#dbe6f5';
+    let t = pa('M-4 -8L18 -28H28L12 -8Z', far) + pa('M36 -8L50 -34H40L20 -8Z', c2) + pa('M40 -3L58 -10V-1Z', far);
+    t += pa('M-56 1Q-55 -10 -34 -10H42Q56 -9 56 -2Q56 6 42 7H-36Q-54 7 -56 1Z', body);
+    if (!plain) {
+      t += pa('M-51 -3Q-47 -9 -39 -9V-3Z', '#7cc4f0') + ln('M-36 3.6H50', c, 2.4);
+      for (let x = -30; x <= 30; x += 10) t += ci(x, -3.4, 2.3, '#7cc4f0');
+    }
+    return t + pa('M-12 2L14 32H27L10 2Z', plain ? c : '#eef3fb') + (plain ? '' : pa('M-12 2L14 32H18L-4 2Z', '#dbe6f5'));
+  };
   const RAINBOW = ['#ff8fa8', '#ffb46b', '#ffe07a', '#9be08f', '#8fd3ff', '#c3a6ff'];
   const BALLOON = ['#ff8fc0', '#ffd54d', '#7de3e0', '#b99cff', '#ffffff', '#ff9d4d', '#8fd3ff'];
 
@@ -300,118 +357,6 @@
       return s;
     },
 
-    /* Japan: the snow-capped mountain over a red gate on a path between cherry trees in blossom, a pagoda, petals */
-    japan(u) {
-      let s = `<defs>${lg(u + 's', [[0, '#9fd3ff'], [0.62, '#eaf2ff'], [1, '#ffe4ef']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
-      s += cloud(64, 48, 15, '#fff', 0.9) + cloud(338, 36, 12, '#fff', 0.8);
-      // the mountain, its cap of snow with a ragged edge
-      s += pa('M96 176L180 86Q200 72 220 86L304 176Z', '#8d9fdc') + pa('M180 86Q200 72 220 86L238 106L226 100L214 112L202 100L190 112L176 100L162 106Z', '#ffffff');
-      s += pa('M0 176Q90 156 200 168T400 160V300H0Z', '#b6e8a2');
-      // a pagoda on the hill
-      let pg = '';
-      for (let i = 0; i < 4; i++) { const y = 156 - i * 13, w = 26 - i * 4; pg += re(334 - w * 0.32, y - 8, w * 0.64, 9, '#fdf8ee') + pa(`M${334 - w / 2 - 4} ${y - 8}Q334 ${y - 15} ${334 + w / 2 + 4} ${y - 8}L${334 + w / 2 - 2} ${y - 12}Q334 ${y - 19} ${334 - w / 2 + 2} ${y - 12}Z`, '#5d6b86'); }
-      s += pg + ln('M334 104V90', '#ffd35a', 2) + re(330, 156, 8, 10, '#f2583a');
-      // the path, and the red gate over it
-      s += pa('M150 300Q186 232 194 182H206Q214 232 250 300Z', '#eed9b8');
-      s += re(166, 138, 9, 70, '#f2583a', 'rx="2"') + re(225, 138, 9, 70, '#f2583a', 'rx="2"') + re(165, 204, 11, 6, '#3d3548') + re(224, 204, 11, 6, '#3d3548');
-      s += re(158, 146, 84, 7, '#f2583a') + pa('M150 128Q200 136 250 128L246 138Q200 144 154 138Z', '#f2583a') + pa('M146 122Q200 131 254 122L250 130Q200 138 150 130Z', '#3d3548') + re(196, 138, 8, 10, '#ffd35a');
-      // cherry trees in blossom on both sides, and petals in the air
-      const sak = (x, y, k) => ln(`M${x} ${y}Q${x + 3 * k} ${y - 26 * k} ${x - 2 * k} ${y - 44 * k}`, '#7d5d52', 6 * k) + el(x, y - 56 * k, 34 * k, 22 * k, '#ffc2dc') + el(x - 22 * k, y - 46 * k, 20 * k, 14 * k, '#ffadcf') + el(x + 22 * k, y - 48 * k, 22 * k, 15 * k, '#ffd9ea') + el(x + 4 * k, y - 66 * k, 18 * k, 12 * k, '#ffe8f2');
-      s += sak(84, 222, 1.1) + sak(326, 226, 1.15) + sak(40, 276, 1.4) + sak(366, 282, 1.35);
-      [[120, 90], [262, 70], [152, 178], [244, 160], [96, 140], [300, 120], [216, 240], [176, 262], [272, 214]].forEach(([x, y], i) => (s += el(x, y, 4, 2.4, i % 2 ? '#ffadcf' : '#ffe0ee', `transform="rotate(${i * 37} ${x} ${y})"`)));
-      return s;
-    },
-
-    /* China: the Great Wall winding over green mountains with a watchtower, red lanterns, bamboo, a panda with its bamboo */
-    china(u) {
-      let s = `<defs>${lg(u + 's', [[0, '#9fd7ff'], [1, '#eaf6ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
-      s += cloud(300, 54, 16, '#fff', 0.9) + cloud(110, 70, 12, '#fff', 0.75);
-      s += pa('M0 150L60 98L120 140L190 84L260 136L330 92L400 138V300H0Z', '#93c29e') + pa('M0 186Q70 140 140 168T280 150T400 164V300H0Z', '#8fcf7a');
-      // the wall: along the ridges, with its battlements, a watchtower where it turns
-      const wall = 'M0 196Q60 160 120 176T236 150T330 168T400 150';
-      s += ln(wall, '#c9bea9', 5, 'stroke-dasharray="4 4" stroke-linecap="butt" transform="translate(0 -7)"') + ln(wall, '#bfb29c', 13) + ln(wall, '#d9cfba', 7); // (the battlements: a dashed edge along the top)
-      s += re(218, 118, 34, 34, '#bfb29c') + re(214, 114, 42, 6, '#d7cdb9') + pa('M226 152V140Q235 132 244 140V152Z', '#7f735f');
-      for (let i = 0; i < 5; i++) s += re(215 + i * 8.5, 106, 5, 8, '#c9bea9');
-      s += pa('M220 106Q235 94 250 106L246 100Q235 92 224 100Z', '#7d879c') + ln('M235 92V80', '#8a5d3c', 1.6) + pa('M235 80l12 4l-12 4Z', '#e5493b');
-      s += pa('M0 236Q120 210 230 228T400 224V300H0Z', '#a6dc86');
-      // bamboo on the left
-      [[18, 4], [34, 3.4], [50, 4.4], [8, 3]].forEach(([x, w]) => { s += ln(`M${x} 300V40`, '#93c45e', w); for (let y = 70; y < 300; y += 38) s += ln(`M${x - w} ${y}H${x + w}`, '#cbe796', 1.6); s += pa(`M${x} 80l18 -6l-16 10Z`, '#8fcf6a') + pa(`M${x} 128l-18 -4l15 9Z`, '#b5df7e'); });
-      // a string of red lanterns across the top
-      s += ln('M60 58Q200 88 340 58', '#efb43c', 1.6); // (low enough to show in the wide strip the picker crops a card to)
-      [100, 150, 200, 250, 300].forEach((x) => { const y = 58 + 30 * (1 - Math.pow((x - 200) / 140, 2)) + 4; s += re(x - 4, y - 2, 8, 4, '#ffd35a') + el(x, y + 11, 11, 10, '#e5493b') + re(x - 4, y + 19, 8, 3, '#ffd35a') + pa(`M${x - 2} ${y + 22}h4l2 9h-8Z`, '#e5493b'); });
-      // the panda, sitting with its bamboo
-      const px = 292, py = 196;
-      s += ln(`M${px + 22} ${py + 26}L${px + 52} ${py - 52}`, '#93c45e', 5) + pa(`M${px + 52} ${py - 52}l14 -10l-6 14ZM${px + 50} ${py - 48}l-12 -12l4 14Z`, '#8fcf6a');
-      s += el(px, py + 18, 36, 34, '#fbfaf5') + el(px - 22, py + 44, 14, 11, '#3d3852') + el(px + 22, py + 44, 14, 11, '#3d3852') + el(px - 22, py + 46, 6, 5, '#ffb3c1') + el(px + 22, py + 46, 6, 5, '#ffb3c1');
-      s += el(px - 26, py + 10, 11, 18, '#3d3852', `transform="rotate(-25 ${px - 26} ${py + 10})"`) + el(px + 24, py + 12, 11, 18, '#3d3852', `transform="rotate(30 ${px + 24} ${py + 12})"`);
-      s += ci(px - 20, py - 40, 9, '#3d3852') + ci(px + 20, py - 40, 9, '#3d3852') + el(px, py - 20, 30, 26, '#fbfaf5');
-      s += el(px - 11, py - 22, 7, 9, '#3d3852', `transform="rotate(25 ${px - 11} ${py - 22})"`) + el(px + 11, py - 22, 7, 9, '#3d3852', `transform="rotate(-25 ${px + 11} ${py - 22})"`);
-      s += ci(px - 10, py - 23, 3, '#fff') + ci(px + 10, py - 23, 3, '#fff') + el(px, py - 12, 4, 3, '#3d3852') + ln(`M${px - 5} ${py - 7}Q${px} ${py - 3} ${px + 5} ${py - 7}`, '#3d3852', 1.6) + ci(px - 18, py - 12, 4, '#ffb1c9') + ci(px + 18, py - 12, 4, '#ffb1c9');
-      return s;
-    },
-
-    /* the airport: the green bike lane up to the glass terminal, the control tower, the flags, and a plane taking off */
-    airport(u) {
-      let s = `<defs>${lg(u + 's', [[0, '#7fcbff'], [1, '#e6f6ff']])}${lg(u + 'g', [[0, '#d6f1fb'], [1, '#9fd3ea']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
-      s += ci(78, 56, 34, '#fff6c4', 'fill-opacity=".55"') + ci(78, 56, 19, '#fff3a8') + cloud(186, 46, 13, '#fff', 0.85) + cloud(350, 92, 15, '#fff', 0.8);
-      s += pa('M0 186Q110 172 200 180T400 176V300H0Z', '#b6e8a2');
-      // the terminal: glass under a white roof that rises in the middle, a pink canopy over the doors
-      s += re(112, 150, 176, 42, `url(#${u}g)`);
-      for (let x = 112; x <= 288; x += 16) s += ln(`M${x} 150V192`, '#fff', 1.6);
-      s += ln('M112 170H288', '#fff', 1.4) + pa('M104 152Q200 122 296 152L296 146Q200 116 104 146Z', '#fff') + ln('M104 152Q200 122 296 152', '#4fc9c9', 3);
-      s += re(180, 160, 40, 32, '#fff1c4') + re(176, 156, 48, 6, '#ff8fc0', 'rx="2"') + re(176, 161, 48, 2, '#ffd35a');
-      // the control tower
-      s += re(322, 104, 12, 88, '#f7f4ec') + pa('M314 104L342 104L338 90L318 90Z', '#8fd0ea') + re(312, 102, 32, 4, '#fff', 'rx="2"') + re(314, 86, 28, 5, '#fff', 'rx="2"') + ln('M337 86V72', '#ff6b6b', 1.6) + ci(337, 71, 2.2, '#ff5a5a');
-      // the flags of the seven countries
-      const FL = [['#fff', '#d57800'], ['#fff', '#ce1124'], ['#0055a4', '#ef4135'], ['#fff', '#bc002d'], ['#de2910', '#ffde00'], ['#0057b7', '#ffd700'], ['#002b7f', '#ce1126']];
-      FL.forEach(([a, b], i) => { const x = 60 + i * 13; s += ln(`M${x} 196V170`, '#e6eaf0', 1.4) + re(x + 0.7, 170, 10, 7, a) + re(x + 0.7 + (i === 2 || i === 6 ? 6.6 : 0), i === 5 ? 173.5 : 170, i === 2 || i === 6 ? 3.4 : 10, i === 5 ? 3.5 : 7, b, i === 0 || i === 1 || i === 3 ? 'fill-opacity="0"' : ''); if (i === 1) s += re(x + 0.7, 172.5, 10, 2, '#ce1124') + re(x + 4.7, 170, 2, 7, '#ce1124'); if (i === 3) s += ci(x + 5.7, 173.5, 2, '#bc002d'); if (i === 0) s += el(x + 5.7, 173.5, 3, 1.5, '#d57800'); if (i === 6) s += re(x + 4, 170, 3.4, 7, '#fcd116'); if (i === 2) s += re(x + 4, 170, 3.4, 7, '#fff'); });
-      // the road: asphalt with the green bike lane down its middle, white lines, orange trees beside it
-      s += pa('M96 300L186 192H214L304 300Z', '#8a93a3') + pa('M140 300L192 192H208L260 300Z', '#8fd3a4') + ln('M140 300L192 192M260 300L208 192', '#fff', 2.2);
-      s += tree(36, 250, 58, '#5cb86b', '#7ccb6a') + tree(366, 246, 60, '#5cb86b', '#7ccb6a') + tree(80, 214, 34, '#6cc494', '#8fd9b0') + tree(326, 212, 34, '#6cc494', '#8fd9b0');
-      [[30, 212], [46, 224], [18, 228], [360, 206], [378, 222], [350, 222]].forEach(([x, y]) => (s += ci(x, y, 3.4, '#ffa531')));
-      // the plane taking off, its trail behind it
-      s += ln('M86 150L166 124', '#fff', 5, 'stroke-opacity=".7"') + ln('M100 160L172 136', '#fff', 3, 'stroke-opacity=".5"');
-      let p = el(0, 0, 64, 11, '#fff') + pa('M-58 4Q0 16 56 4Q40 12 0 12Q-40 12 -58 4Z', '#ff8fc0') + pa('M58 -3Q70 0 64 4Q60 6 52 5Z', '#3e5a8c');
-      for (let i = 0; i < 9; i++) p += ci(-30 + i * 9, -2, 1.6, '#44558a');
-      p += pa('M-8 4L30 30L40 30L14 2Z', '#f1f4f8') + pa('M-8 -2L22 -22L30 -22L12 -4Z', '#e6ebf2') + pa('M-48 -6L-62 -34L-52 -34L-36 -8Z', '#ff8fc0') + pa(DU.heartD(-52, -24, 4), '#fff') + pa('M-56 2L-74 12L-66 13L-50 6Z', '#f1f4f8');
-      s += `<g transform="translate(226 114) rotate(-16)">${p}</g>`; // (low enough to show on the wide cards of the picker too)
-      // a paper plane and stars to catch
-      s += pa('M232 236L268 226L248 248Z', '#ff8fc0') + pa('M232 236L268 226L246 238Z', '#ffc1dd');
-      s += pa(DU.starD(150, 244, 7), '#ffd54d') + pa(DU.starD(304, 270, 6), '#ffd54d') + pa(DU.sparkleD(118, 120, 5), '#fff') + pa(DU.sparkleD(286, 66, 5), '#fff');
-      return s;
-    },
-
-    /* Romania: a road winding up a green hill to a fairy-tale castle with red roofs, snowy mountains behind, sheep, a haystack */
-    romania(u) {
-      let s = `<defs>${lg(u + 's', [[0, '#86ccff'], [1, '#eef9ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
-      s += ci(330, 52, 30, '#fff6c4', 'fill-opacity=".55"') + ci(330, 52, 17, '#fff3a8') + cloud(90, 50, 15, '#fff', 0.9) + cloud(230, 34, 11, '#fff', 0.8);
-      // the mountains, with snow on their tops
-      s += pa('M0 170L56 104L104 150L160 86L214 140L270 92L330 146L376 110L400 130V200H0Z', '#9cb6dc');
-      s += pa('M44 118L56 104L68 118L60 114L52 120Z', '#fff') + pa('M146 102L160 86L176 104L166 98L156 106Z', '#fff') + pa('M256 108L270 92L286 110L276 104L264 112Z', '#fff') + pa('M366 122L376 110L388 122L380 118Z', '#fff');
-      s += pa('M0 196Q100 160 200 176T400 168V300H0Z', '#9fd57f');
-      // spruces on the far slopes
-      const fir = (x, y, k) => pa(`M${x} ${y - 30 * k}L${x + 9 * k} ${y - 14 * k}H${x + 5 * k}L${x + 12 * k} ${y}H${x - 12 * k}L${x - 5 * k} ${y - 14 * k}H${x - 9 * k}Z`, '#3f8f5a') + re(x - 1.5 * k, y, 3 * k, 5 * k, '#8a5d40');
-      [[30, 196, 1], [52, 188, 0.8], [348, 184, 0.9], [370, 192, 1.1], [96, 178, 0.6], [306, 176, 0.6]].forEach(([x, y, k]) => (s += fir(x, y, k)));
-      // the hill and the castle on it
-      s += pa('M70 214Q200 118 330 214Z', '#8fd070');
-      const tw = (x, y, w, h) => re(x, y, w, h, '#fbf3e3') + pa(`M${x - 3} ${y}L${x + w / 2} ${y - w * 1.3}L${x + w + 3} ${y}Z`, '#ea6352') + ci(x + w / 2, y - w * 1.3 - 1, 1.6, '#ffd35a') + re(x + w / 2 - 2, y + h * 0.35, 4, 6, '#5b78a8', 'rx="2"');
-      s += re(150, 132, 100, 30, '#fbf3e3') + pa('M150 132H250L238 118H162Z', '#ea6352') + re(162, 140, 76, 8, '#fff3dc');
-      for (let x = 166; x < 236; x += 12) s += re(x, 142, 5, 5, '#5b78a8', 'rx="1"');
-      s += tw(140, 124, 14, 40) + tw(246, 124, 14, 40) + tw(206, 92, 12, 44) + tw(172, 106, 11, 30);
-      s += pa('M193 162V150A7 7 0 0 1 207 150V162Z', '#a8663f');
-      s += ln('M212 76V64', '#e6eaf0', 1.2) + re(212.6, 64, 3, 5, '#002b7f') + re(215.6, 64, 3, 5, '#fcd116') + re(218.6, 64, 3, 5, '#ce1126');
-      s += ln('M147 108V100', '#e6eaf0', 1) + pa('M147.500 100L156 102.500L147.500 105Z', '#ff8fc0') + ln('M253 108V100', '#e6eaf0', 1) + pa('M253.500 100L262 102.500L253.500 105Z', '#ffd54d');
-      // the road winding up to its gate
-      s += ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#ead9bd', 13) + ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#f6ecd9', 7);
-      // a haystack with its pole, sheep in the meadow
-      s += ln('M318 208V170', '#8d5b37', 1.6) + pa('M302 214Q300 190 318 174Q336 190 334 214Z', '#f0cd72') + ln('M305 200H331M308 188H328', '#f8e3a6', 2.4);
-      const sheep = (x, y, k, dark) => ci(x, y, 9 * k, '#fff') + ci(x - 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x + 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x - 1 * k, y - 6 * k, 7 * k, '#fff') + ln(`M${x - 6 * k} ${y + 7 * k}V${y + 13 * k}M${x + 5 * k} ${y + 7 * k}V${y + 13 * k}`, '#5d5266', 2.2 * k) + el(x - 12 * k, y - 1 * k, 5 * k, 5.5 * k, dark ? '#5d5266' : '#f6e2d0') + ci(x - 13.5 * k, y - 2 * k, 1.1 * k, dark ? '#fff' : '#3b3560');
-      s += sheep(92, 238, 1.1, false) + sheep(124, 252, 1.25, true) + sheep(64, 262, 1.3, false);
-      s += pa('M268 252Q262 234 276 230Q290 234 284 252Q276 258 268 252Z', '#e8414f') + ln('M266 242H286', '#ffd54d', 3) + ln('M268 248H284', '#fff', 1.6);
-      s += pa(DU.starD(160, 280, 6), '#ffd54d') + pa(DU.sparkleD(300, 244, 5), '#fff') + pa(DU.sparkleD(118, 110, 4), '#fff');
-      return s;
-    },
-
     /* the forest: tall pines, a dirt path winding to a sunny clearing with a tree house, a deer, mushrooms, a squirrel */
     forest(u) {
       let s = `<defs>${lg(u + 's', [[0, '#8fd3ff'], [1, '#eaf8ff']])}${lg(u + 'l', [[0, '#fff6c4', 0.7], [1, '#fff6c4', 0]])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
@@ -453,6 +398,70 @@
       [[40, 236, '#fff'], [176, 236, '#ffe08a'], [270, 214, '#ff9fc4'], [356, 214, '#fff'], [118, 262, '#ff9fc4'], [262, 268, '#ffe08a']].forEach(([x, y, c]) => (s += ci(x, y, 4, c) + ci(x, y, 1.6, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
       const fly = (x, y, c) => el(x - 4, y, 4.5, 3.5, c, `transform="rotate(-20 ${x - 4} ${y})"`) + el(x + 4, y, 4.5, 3.5, c, `transform="rotate(20 ${x + 4} ${y})"`) + re(x - 0.8, y - 3, 1.6, 6, '#3b3560', 'rx="0.8"');
       s += fly(176, 150, '#ff9fcb') + fly(292, 166, '#ffe066') + fly(64, 196, '#b79cff');
+      return s;
+    },
+
+    /* the airport: the green bike lane up to the glass terminal, the control tower, the flags, and a plane taking off */
+    airport(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#7fcbff'], [1, '#e6f6ff']])}${lg(u + 'g', [[0, '#d6f1fb'], [1, '#9fd3ea']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(78, 56, 34, '#fff6c4', 'fill-opacity=".55"') + ci(78, 56, 19, '#fff3a8') + cloud(186, 46, 13, '#fff', 0.85) + cloud(350, 92, 15, '#fff', 0.8);
+      s += pa('M0 186Q110 172 200 180T400 176V300H0Z', '#b6e8a2');
+      // the terminal: glass under a white roof that rises in the middle, a pink canopy over the doors
+      s += re(112, 150, 176, 42, `url(#${u}g)`);
+      for (let x = 112; x <= 288; x += 16) s += ln(`M${x} 150V192`, '#fff', 1.6);
+      s += ln('M112 170H288', '#fff', 1.4) + pa('M104 152Q200 122 296 152L296 146Q200 116 104 146Z', '#fff') + ln('M104 152Q200 122 296 152', '#4fc9c9', 3);
+      s += re(180, 160, 40, 32, '#fff1c4') + re(176, 156, 48, 6, '#ff8fc0', 'rx="2"') + re(176, 161, 48, 2, '#ffd35a');
+      // the control tower
+      s += re(322, 104, 12, 88, '#f7f4ec') + pa('M314 104L342 104L338 90L318 90Z', '#8fd0ea') + re(312, 102, 32, 4, '#fff', 'rx="2"') + re(314, 86, 28, 5, '#fff', 'rx="2"') + ln('M337 86V72', '#ff6b6b', 1.6) + ci(337, 71, 2.2, '#ff5a5a');
+      // the flags of the seven countries
+      const FL = [['#fff', '#d57800'], ['#fff', '#ce1124'], ['#0055a4', '#ef4135'], ['#fff', '#bc002d'], ['#de2910', '#ffde00'], ['#0057b7', '#ffd700'], ['#002b7f', '#ce1126']];
+      FL.forEach(([a, b], i) => { const x = 60 + i * 13; s += ln(`M${x} 196V170`, '#e6eaf0', 1.4) + re(x + 0.7, 170, 10, 7, a) + re(x + 0.7 + (i === 2 || i === 6 ? 6.6 : 0), i === 5 ? 173.5 : 170, i === 2 || i === 6 ? 3.4 : 10, i === 5 ? 3.5 : 7, b, i === 0 || i === 1 || i === 3 ? 'fill-opacity="0"' : ''); if (i === 1) s += re(x + 0.7, 172.5, 10, 2, '#ce1124') + re(x + 4.7, 170, 2, 7, '#ce1124'); if (i === 3) s += ci(x + 5.7, 173.5, 2, '#bc002d'); if (i === 0) s += el(x + 5.7, 173.5, 3, 1.5, '#d57800'); if (i === 6) s += re(x + 4, 170, 3.4, 7, '#fcd116'); if (i === 2) s += re(x + 4, 170, 3.4, 7, '#fff'); });
+      // the road: asphalt with the green bike lane down its middle, white lines, orange trees beside it
+      s += pa('M96 300L186 192H214L304 300Z', '#8a93a3') + pa('M140 300L192 192H208L260 300Z', '#8fd3a4') + ln('M140 300L192 192M260 300L208 192', '#fff', 2.2);
+      s += tree(36, 250, 58, '#5cb86b', '#7ccb6a') + tree(366, 246, 60, '#5cb86b', '#7ccb6a') + tree(80, 214, 34, '#6cc494', '#8fd9b0') + tree(326, 212, 34, '#6cc494', '#8fd9b0');
+      [[30, 212], [46, 224], [18, 228], [360, 206], [378, 222], [350, 222]].forEach(([x, y]) => (s += ci(x, y, 3.4, '#ffa531')));
+      // the plane taking off, its trail behind it
+      s += ln('M86 150L166 124', '#fff', 5, 'stroke-opacity=".7"') + ln('M100 160L172 136', '#fff', 3, 'stroke-opacity=".5"');
+      let p = el(0, 0, 64, 11, '#fff') + pa('M-58 4Q0 16 56 4Q40 12 0 12Q-40 12 -58 4Z', '#ff8fc0') + pa('M58 -3Q70 0 64 4Q60 6 52 5Z', '#3e5a8c');
+      for (let i = 0; i < 9; i++) p += ci(-30 + i * 9, -2, 1.6, '#44558a');
+      p += pa('M-8 4L30 30L40 30L14 2Z', '#f1f4f8') + pa('M-8 -2L22 -22L30 -22L12 -4Z', '#e6ebf2') + pa('M-48 -6L-62 -34L-52 -34L-36 -8Z', '#ff8fc0') + pa(DU.heartD(-52, -24, 4), '#fff') + pa('M-56 2L-74 12L-66 13L-50 6Z', '#f1f4f8');
+      s += `<g transform="translate(226 114) rotate(-16)">${p}</g>`; // (low enough to show on the wide cards of the picker too)
+      // a paper plane and stars to catch
+      s += pa('M232 236L268 226L248 248Z', '#ff8fc0') + pa('M232 236L268 226L246 238Z', '#ffc1dd');
+      s += pa(DU.starD(150, 244, 7), '#ffd54d') + pa(DU.starD(304, 270, 6), '#ffd54d') + pa(DU.sparkleD(118, 120, 5), '#fff') + pa(DU.sparkleD(286, 66, 5), '#fff');
+      return s;
+    },
+
+    /* Cyprus: a beach by a turquoise sea, the white rocks in the water, lemon trees */
+    cyprus(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#7fd0ff'], [1, '#e6fbff']])}${lg(u + 'w', [[0, '#2fb9c9'], [0.6, '#5fd6d2'], [1, '#a8eee2']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(96, 72, 40, '#fff6c4', 'fill-opacity=".55"') + ci(96, 72, 23, '#fff3a8') + cloud(236, 62, 17, '#fff', 0.9) + cloud(344, 90, 13, '#fff', 0.8);
+      s += pa('M210 134Q250 108 296 122Q340 104 400 118V140H210Z', '#bcd6ee') + pa('M286 134Q330 116 400 126V140H286Z', '#a9c8e6');
+      s += re(0, 132, 400, 110, `url(#${u}w)`);
+      s += ln('M40 150q12 -4 24 0M120 164q14 -4 28 0M300 154q12 -4 24 0M214 178q14 -4 28 0M64 186q12 -3 24 0M330 190q12 -3 24 0', '#fff', 2.2, 'stroke-opacity=".7"');
+      // the white rocks standing in the sea
+      s += el(262, 178, 52, 6, '#1f9fb3', 'fill-opacity=".25"') + pa('M222 178Q224 146 248 138Q268 132 280 150Q292 160 296 178Z', '#fbf1dc') + pa('M222 178Q224 146 248 138Q240 160 246 178Z', '#e6d6b8') + pa('M290 178Q294 160 306 158Q318 160 318 178Z', '#fbf1dc') + pa('M196 178Q198 166 208 166Q216 168 216 178Z', '#f0e3c8');
+      s += ln('M256 150q8 2 12 8M262 164q8 0 14 4', '#e6d6b8', 2);
+      // a little boat
+      s += pa('M108 160H148Q144 170 138 170H118Q110 170 108 160Z', '#fff') + pa('M108 160H148L147 163H109Z', '#5aa9ff') + ln('M128 160V130', '#b98f72', 2) + pa('M130 132L146 156H130Z', '#ff8fc0') + pa('M126 136L114 156H126Z', '#fff');
+      // the beach
+      s += pa('M0 214Q70 196 150 208Q230 222 300 208Q350 200 400 206V300H0Z', '#fff', 'fill-opacity=".85"');
+      s += pa('M0 220Q70 202 150 214Q230 228 300 214Q350 206 400 212V300H0Z', '#ffe9b8') + pa('M0 262Q110 244 220 262T400 258V300H0Z', '#ffdf9e', 'fill-opacity=".7"');
+      // a sun umbrella, a towel, a bucket, a starfish
+      let b = pa('M214 252l40 -6l8 16l-42 7Z', '#7de3e0') + pa('M214 252l13 -2l7 17l-14 2ZM240 248l14 -2l8 16l-13 2Z', '#fff');
+      b += ln('M236 258L226 196', '#c9976b', 3) + pa('M184 204Q226 160 270 196Z', '#ff8fc0') + pa('M201 190Q226 166 226 197ZM250 184Q262 188 270 196L248 197Z', '#fff') + ci(226, 172, 3, '#ffd54d');
+      b += pa('M278 256h16l-2 14h-12Z', '#ffd54d') + ln('M279 256Q286 246 293 256', '#ff9d4d', 2) + pa(DU.starD(186, 262, 7), '#ff9d4d') + el(160, 258, 5, 3.4, '#fff') + el(304, 268, 4.5, 3, '#ffc1d9');
+      s += `<g transform="translate(-6 -18)">${b}</g>`; // (inside the middle of the card, which is all a wide card shows)
+      // lemon trees on both sides
+      const lemon = (x, y, r) => el(x, y, r * 1.25, r, '#ffe34d', `transform="rotate(-24 ${x} ${y})"`) + ci(x - r * 0.4, y - r * 0.3, r * 0.3, '#fff', 'fill-opacity=".6"');
+      const ltree = (x, y, k) => {
+        let t = pa(`M${n(x - 5 * k)} ${y}Q${n(x - 2 * k)} ${n(y - 30 * k)} ${n(x - 4 * k)} ${n(y - 56 * k)}H${n(x + 4 * k)}Q${n(x + 3 * k)} ${n(y - 30 * k)} ${n(x + 6 * k)} ${y}Z`, '#b98f72');
+        t += ci(x, y - 84 * k, 34 * k, '#63c98a') + ci(x - 26 * k, y - 66 * k, 24 * k, '#63c98a') + ci(x + 27 * k, y - 64 * k, 25 * k, '#63c98a') + ci(x - 8 * k, y - 96 * k, 18 * k, '#8fd9a0') + ci(x + 16 * k, y - 80 * k, 13 * k, '#8fd9a0');
+        [[-22, -62], [4, -74], [26, -58], [-6, -98], [-30, -80], [18, -92], [8, -52]].forEach(([dx, dy]) => (t += lemon(x + dx * k, y + dy * k, 5.4 * k)));
+        return t;
+      };
+      s += ltree(62, 270, 1) + ltree(352, 262, 0.9);
+      s += lemon(96, 276, 5) + lemon(108, 280, 4.4);
       return s;
     },
 
@@ -511,6 +520,120 @@
       [[30, 286, '#ff9fc4'], [120, 280, '#ffe08a'], [292, 284, '#fff'], [380, 284, '#ff9fc4']].forEach(([x, y, c]) => (s += ci(x, y, 4.5, c) + ci(x, y, 1.8, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
       return s;
     },
+
+    /* Japan: the snow-capped mountain over a red gate on a path between cherry trees in blossom, a pagoda, petals */
+    japan(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#9fd3ff'], [0.62, '#eaf2ff'], [1, '#ffe4ef']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += cloud(64, 48, 15, '#fff', 0.9) + cloud(338, 36, 12, '#fff', 0.8);
+      // the mountain, its cap of snow with a ragged edge
+      s += pa('M96 176L180 86Q200 72 220 86L304 176Z', '#8d9fdc') + pa('M180 86Q200 72 220 86L238 106L226 100L214 112L202 100L190 112L176 100L162 106Z', '#ffffff');
+      s += pa('M0 176Q90 156 200 168T400 160V300H0Z', '#b6e8a2');
+      // a pagoda on the hill
+      let pg = '';
+      for (let i = 0; i < 4; i++) { const y = 156 - i * 13, w = 26 - i * 4; pg += re(334 - w * 0.32, y - 8, w * 0.64, 9, '#fdf8ee') + pa(`M${334 - w / 2 - 4} ${y - 8}Q334 ${y - 15} ${334 + w / 2 + 4} ${y - 8}L${334 + w / 2 - 2} ${y - 12}Q334 ${y - 19} ${334 - w / 2 + 2} ${y - 12}Z`, '#5d6b86'); }
+      s += pg + ln('M334 104V90', '#ffd35a', 2) + re(330, 156, 8, 10, '#f2583a');
+      // the path, and the red gate over it
+      s += pa('M150 300Q186 232 194 182H206Q214 232 250 300Z', '#eed9b8');
+      s += re(166, 138, 9, 70, '#f2583a', 'rx="2"') + re(225, 138, 9, 70, '#f2583a', 'rx="2"') + re(165, 204, 11, 6, '#3d3548') + re(224, 204, 11, 6, '#3d3548');
+      s += re(158, 146, 84, 7, '#f2583a') + pa('M150 128Q200 136 250 128L246 138Q200 144 154 138Z', '#f2583a') + pa('M146 122Q200 131 254 122L250 130Q200 138 150 130Z', '#3d3548') + re(196, 138, 8, 10, '#ffd35a');
+      // cherry trees in blossom on both sides, and petals in the air
+      const sak = (x, y, k) => ln(`M${x} ${y}Q${x + 3 * k} ${y - 26 * k} ${x - 2 * k} ${y - 44 * k}`, '#7d5d52', 6 * k) + el(x, y - 56 * k, 34 * k, 22 * k, '#ffc2dc') + el(x - 22 * k, y - 46 * k, 20 * k, 14 * k, '#ffadcf') + el(x + 22 * k, y - 48 * k, 22 * k, 15 * k, '#ffd9ea') + el(x + 4 * k, y - 66 * k, 18 * k, 12 * k, '#ffe8f2');
+      s += sak(84, 222, 1.1) + sak(326, 226, 1.15) + sak(40, 276, 1.4) + sak(366, 282, 1.35);
+      [[120, 90], [262, 70], [152, 178], [244, 160], [96, 140], [300, 120], [216, 240], [176, 262], [272, 214]].forEach(([x, y], i) => (s += el(x, y, 4, 2.4, i % 2 ? '#ffadcf' : '#ffe0ee', `transform="rotate(${i * 37} ${x} ${y})"`)));
+      return s;
+    },
+
+    /* China: the Great Wall winding over green mountains with a watchtower, red lanterns, bamboo, a panda with its bamboo */
+    china(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#9fd7ff'], [1, '#eaf6ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += cloud(300, 54, 16, '#fff', 0.9) + cloud(110, 70, 12, '#fff', 0.75);
+      s += pa('M0 150L60 98L120 140L190 84L260 136L330 92L400 138V300H0Z', '#93c29e') + pa('M0 186Q70 140 140 168T280 150T400 164V300H0Z', '#8fcf7a');
+      // the wall: along the ridges, with its battlements, a watchtower where it turns
+      const wall = 'M0 196Q60 160 120 176T236 150T330 168T400 150';
+      s += ln(wall, '#c9bea9', 5, 'stroke-dasharray="4 4" stroke-linecap="butt" transform="translate(0 -7)"') + ln(wall, '#bfb29c', 13) + ln(wall, '#d9cfba', 7); // (the battlements: a dashed edge along the top)
+      s += re(218, 118, 34, 34, '#bfb29c') + re(214, 114, 42, 6, '#d7cdb9') + pa('M226 152V140Q235 132 244 140V152Z', '#7f735f');
+      for (let i = 0; i < 5; i++) s += re(215 + i * 8.5, 106, 5, 8, '#c9bea9');
+      s += pa('M220 106Q235 94 250 106L246 100Q235 92 224 100Z', '#7d879c') + ln('M235 92V80', '#8a5d3c', 1.6) + pa('M235 80l12 4l-12 4Z', '#e5493b');
+      s += pa('M0 236Q120 210 230 228T400 224V300H0Z', '#a6dc86');
+      // bamboo on the left
+      [[18, 4], [34, 3.4], [50, 4.4], [8, 3]].forEach(([x, w]) => { s += ln(`M${x} 300V40`, '#93c45e', w); for (let y = 70; y < 300; y += 38) s += ln(`M${x - w} ${y}H${x + w}`, '#cbe796', 1.6); s += pa(`M${x} 80l18 -6l-16 10Z`, '#8fcf6a') + pa(`M${x} 128l-18 -4l15 9Z`, '#b5df7e'); });
+      // a string of red lanterns across the top
+      s += ln('M60 58Q200 88 340 58', '#efb43c', 1.6); // (low enough to show in the wide strip the picker crops a card to)
+      [100, 150, 200, 250, 300].forEach((x) => { const y = 58 + 30 * (1 - Math.pow((x - 200) / 140, 2)) + 4; s += re(x - 4, y - 2, 8, 4, '#ffd35a') + el(x, y + 11, 11, 10, '#e5493b') + re(x - 4, y + 19, 8, 3, '#ffd35a') + pa(`M${x - 2} ${y + 22}h4l2 9h-8Z`, '#e5493b'); });
+      // the panda, sitting with its bamboo
+      const px = 292, py = 196;
+      s += ln(`M${px + 22} ${py + 26}L${px + 52} ${py - 52}`, '#93c45e', 5) + pa(`M${px + 52} ${py - 52}l14 -10l-6 14ZM${px + 50} ${py - 48}l-12 -12l4 14Z`, '#8fcf6a');
+      s += el(px, py + 18, 36, 34, '#fbfaf5') + el(px - 22, py + 44, 14, 11, '#3d3852') + el(px + 22, py + 44, 14, 11, '#3d3852') + el(px - 22, py + 46, 6, 5, '#ffb3c1') + el(px + 22, py + 46, 6, 5, '#ffb3c1');
+      s += el(px - 26, py + 10, 11, 18, '#3d3852', `transform="rotate(-25 ${px - 26} ${py + 10})"`) + el(px + 24, py + 12, 11, 18, '#3d3852', `transform="rotate(30 ${px + 24} ${py + 12})"`);
+      s += ci(px - 20, py - 40, 9, '#3d3852') + ci(px + 20, py - 40, 9, '#3d3852') + el(px, py - 20, 30, 26, '#fbfaf5');
+      s += el(px - 11, py - 22, 7, 9, '#3d3852', `transform="rotate(25 ${px - 11} ${py - 22})"`) + el(px + 11, py - 22, 7, 9, '#3d3852', `transform="rotate(-25 ${px + 11} ${py - 22})"`);
+      s += ci(px - 10, py - 23, 3, '#fff') + ci(px + 10, py - 23, 3, '#fff') + el(px, py - 12, 4, 3, '#3d3852') + ln(`M${px - 5} ${py - 7}Q${px} ${py - 3} ${px + 5} ${py - 7}`, '#3d3852', 1.6) + ci(px - 18, py - 12, 4, '#ffb1c9') + ci(px + 18, py - 12, 4, '#ffb1c9');
+      return s;
+    },
+
+    /* Ukraine: fields of sunflowers under a blue sky, a white cottage with a straw roof, a stork on its nest */
+    ukraine(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#6fbfff'], [1, '#d6efff']])}${lg(u + 'f', [[0, '#ffe066'], [1, '#ffc933']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += cloud(76, 56, 20) + cloud(206, 40, 14, '#fff', 0.9) + cloud(330, 78, 17, '#fff', 0.9);
+      s += pa('M0 168Q60 150 120 160Q200 146 280 158Q340 150 400 160V200H0Z', '#8fd39a');
+      s += tree(40, 176, 40, '#7fcf88', '#98dc9c') + tree(372, 172, 44, '#7fcf88', '#98dc9c') + tree(180, 168, 30, '#8fd9a0', '#aee5b4');
+      // the field: rows of sunflowers that get bigger towards us
+      s += pa('M0 178Q100 166 200 174T400 168V300H0Z', `url(#${u}f)`);
+      for (let r = 0; r < 5; r++) { const y = 186 + r * r * 3.4 + r * 6, k = 1.4 + r * 0.55; for (let x = (r % 2) * 9 - 4; x < 404; x += 12 + r * 5) s += ci(x, y, k * 1.9, '#ffb300') + ci(x, y, k * 0.8, '#8a5a2b'); }
+      // the cottage
+      let h = pa('M196 232Q270 220 344 232V244H196Z', '#a8dc8c');
+      h += re(214, 164, 112, 70, '#fffdf6') + re(214, 226, 112, 10, '#8fc9ff');
+      h += pa('M198 170Q214 118 244 104H296Q326 118 342 170Z', '#e6bf70') + ln('M214 162L236 122M232 166L250 116M252 168L262 112M272 168L274 110M292 168L286 112M312 166L300 118M328 162L312 126', '#c99f4e', 1.8) + pa('M198 170Q270 160 342 170L340 176Q270 166 200 176Z', '#c99f4e');
+      h += re(300, 96, 14, 22, '#fffdf6') + re(298, 93, 18, 5, '#e39a7a');
+      const win = (x) => re(x, 180, 22, 26, '#5aa9ff', 'rx="2"') + re(x + 3, 183, 16, 20, '#d6f0ff') + ln(`M${x + 11} 183V203M${x + 3} 193H${x + 19}`, '#5aa9ff', 2) + re(x - 6, 180, 6, 26, '#3f8fe0', 'rx="1.5"') + re(x + 22, 180, 6, 26, '#3f8fe0', 'rx="1.5"');
+      h += win(228) + win(292) + pa('M260 234V198a10 10 0 0 1 20 0V234Z', '#5aa9ff') + ci(275, 216, 1.6, '#ffd24d');
+      [[224, 214], [318, 214], [252, 176], [288, 176]].forEach(([x, y]) => (h += ci(x, y, 2.6, '#ff6b6b') + ci(x + 5, y + 3, 2.2, '#ff6b6b') + ci(x - 4, y + 4, 2, '#ffd24d') + ln(`M${x} ${y + 3}q0 5 -3 8`, '#63c98a', 1.4)));
+      // the stork on its nest
+      h += el(307, 92, 17, 5.5, '#a97b52') + ln('M292 92l-5 -3M322 92l5 -3M298 96l-4 3M316 96l4 3', '#a97b52', 2);
+      h += ln('M303 90V70M310 90V72', '#ff6b4a', 2) + el(306, 62, 13, 9, '#fff') + pa('M296 64Q290 60 288 68Q294 70 300 68Z', '#3a3550') + pa('M314 58Q318 44 316 36L322 36Q324 46 320 62Z', '#fff') + ci(319, 34, 5.4, '#fff') + pa('M323 32L340 35L323 37.5Z', '#ff6b4a') + ci(320, 33, 1.1, '#3a3550');
+      s += `<g transform="translate(6 34) scale(.9)">${h}</g>`; // (the stork stays inside a wide card)
+      // the fence with its clay pots, and big sunflowers in front
+      s += ln('M20 250H150M20 238H150', '#c9976b', 3) + ln('M30 262V226M58 262V222M86 262V226M114 262V222M142 262V226', '#b98f72', 5);
+      s += pa('M52 222q6 -12 12 0Z', '#e07a4f') + pa('M108 222q6 -12 12 0Z', '#e07a4f');
+      const sun = (x, y, r, h) => {
+        let t = ln(`M${x} ${y}Q${n(x + 4)} ${n(y + h / 2)} ${x} ${y + h}`, '#4f9d5d', r * 0.22) + pa(`M${x} ${n(y + h * 0.55)}q${n(r * 0.9)} ${n(-r * 0.7)} ${n(r * 1.6)} ${n(-r * 0.1)}q${n(-r * 0.8)} ${n(r * 0.6)} ${n(-r * 1.6)} ${n(r * 0.1)}Z`, '#63c98a') + pa(`M${x} ${n(y + h * 0.7)}q${n(-r * 0.9)} ${n(-r * 0.7)} ${n(-r * 1.6)} ${n(-r * 0.1)}q${n(r * 0.8)} ${n(r * 0.6)} ${n(r * 1.6)} ${n(r * 0.1)}Z`, '#63c98a');
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; t += el(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86, r * 0.44, r * 0.2, i % 2 ? '#ffd21f' : '#ffc400', `transform="rotate(${n((a * 180) / Math.PI)} ${n(x + Math.cos(a) * r * 0.86)} ${n(y + Math.sin(a) * r * 0.86)})"`); }
+        return t + ci(x, y, r * 0.6, '#8a5a2b') + ci(x, y, r * 0.42, '#a8703d') + ci(x - r * 0.15, y - r * 0.15, r * 0.1, '#c99a66');
+      };
+      s += sun(78, 190, 22, 116) + sun(128, 214, 17, 90) + sun(356, 204, 21, 100) + sun(26, 226, 15, 80) + sun(196, 240, 13, 64);
+      return s;
+    },
+
+    /* Romania: a road winding up a green hill to a fairy-tale castle with red roofs, snowy mountains behind, sheep, a haystack */
+    romania(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#86ccff'], [1, '#eef9ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(330, 52, 30, '#fff6c4', 'fill-opacity=".55"') + ci(330, 52, 17, '#fff3a8') + cloud(90, 50, 15, '#fff', 0.9) + cloud(230, 34, 11, '#fff', 0.8);
+      // the mountains, with snow on their tops
+      s += pa('M0 170L56 104L104 150L160 86L214 140L270 92L330 146L376 110L400 130V200H0Z', '#9cb6dc');
+      s += pa('M44 118L56 104L68 118L60 114L52 120Z', '#fff') + pa('M146 102L160 86L176 104L166 98L156 106Z', '#fff') + pa('M256 108L270 92L286 110L276 104L264 112Z', '#fff') + pa('M366 122L376 110L388 122L380 118Z', '#fff');
+      s += pa('M0 196Q100 160 200 176T400 168V300H0Z', '#9fd57f');
+      // spruces on the far slopes
+      const fir = (x, y, k) => pa(`M${x} ${y - 30 * k}L${x + 9 * k} ${y - 14 * k}H${x + 5 * k}L${x + 12 * k} ${y}H${x - 12 * k}L${x - 5 * k} ${y - 14 * k}H${x - 9 * k}Z`, '#3f8f5a') + re(x - 1.5 * k, y, 3 * k, 5 * k, '#8a5d40');
+      [[30, 196, 1], [52, 188, 0.8], [348, 184, 0.9], [370, 192, 1.1], [96, 178, 0.6], [306, 176, 0.6]].forEach(([x, y, k]) => (s += fir(x, y, k)));
+      // the hill and the castle on it
+      s += pa('M70 214Q200 118 330 214Z', '#8fd070');
+      const tw = (x, y, w, h) => re(x, y, w, h, '#fbf3e3') + pa(`M${x - 3} ${y}L${x + w / 2} ${y - w * 1.3}L${x + w + 3} ${y}Z`, '#ea6352') + ci(x + w / 2, y - w * 1.3 - 1, 1.6, '#ffd35a') + re(x + w / 2 - 2, y + h * 0.35, 4, 6, '#5b78a8', 'rx="2"');
+      s += re(150, 132, 100, 30, '#fbf3e3') + pa('M150 132H250L238 118H162Z', '#ea6352') + re(162, 140, 76, 8, '#fff3dc');
+      for (let x = 166; x < 236; x += 12) s += re(x, 142, 5, 5, '#5b78a8', 'rx="1"');
+      s += tw(140, 124, 14, 40) + tw(246, 124, 14, 40) + tw(206, 92, 12, 44) + tw(172, 106, 11, 30);
+      s += pa('M193 162V150A7 7 0 0 1 207 150V162Z', '#a8663f');
+      s += ln('M212 76V64', '#e6eaf0', 1.2) + re(212.6, 64, 3, 5, '#002b7f') + re(215.6, 64, 3, 5, '#fcd116') + re(218.6, 64, 3, 5, '#ce1126');
+      s += ln('M147 108V100', '#e6eaf0', 1) + pa('M147.500 100L156 102.500L147.500 105Z', '#ff8fc0') + ln('M253 108V100', '#e6eaf0', 1) + pa('M253.500 100L262 102.500L253.500 105Z', '#ffd54d');
+      // the road winding up to its gate
+      s += ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#ead9bd', 13) + ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#f6ecd9', 7);
+      // a haystack with its pole, sheep in the meadow
+      s += ln('M318 208V170', '#8d5b37', 1.6) + pa('M302 214Q300 190 318 174Q336 190 334 214Z', '#f0cd72') + ln('M305 200H331M308 188H328', '#f8e3a6', 2.4);
+      const sheep = (x, y, k, dark) => ci(x, y, 9 * k, '#fff') + ci(x - 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x + 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x - 1 * k, y - 6 * k, 7 * k, '#fff') + ln(`M${x - 6 * k} ${y + 7 * k}V${y + 13 * k}M${x + 5 * k} ${y + 7 * k}V${y + 13 * k}`, '#5d5266', 2.2 * k) + el(x - 12 * k, y - 1 * k, 5 * k, 5.5 * k, dark ? '#5d5266' : '#f6e2d0') + ci(x - 13.5 * k, y - 2 * k, 1.1 * k, dark ? '#fff' : '#3b3560');
+      s += sheep(92, 238, 1.1, false) + sheep(124, 252, 1.25, true) + sheep(64, 262, 1.3, false);
+      s += pa('M268 252Q262 234 276 230Q290 234 284 252Q276 258 268 252Z', '#e8414f') + ln('M266 242H286', '#ffd54d', 3) + ln('M268 248H284', '#fff', 1.6);
+      s += pa(DU.starD(160, 280, 6), '#ffd54d') + pa(DU.sparkleD(300, 244, 5), '#fff') + pa(DU.sparkleD(118, 110, 4), '#fff');
+      return s;
+    },
   };
   /* the picture fills its card and is cropped to its shape ('slice'), so what matters is drawn in the middle */
   PL.card = function (id, cls) {
@@ -519,5 +642,26 @@
     let inner = '';
     try { inner = f(DU.uid('pc')); } catch (e) { console.error('places: postcard failed', id, e); }
     return `<svg class="${cls || 'pl-art'}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${inner}</svg>`;
+  };
+
+  /* ---------------- the flags of the countries (viewBox 0 0 60 40) ---------------- */
+  const FLAGS = {
+    /* white, the island in copper, two olive branches under it */
+    cyprus: () => re(0, 0, 60, 40, '#fff') + pa('M11 20Q13 15 21 16Q25 12 33 13.500Q40 11 50 7.500Q47 12.500 41 15.500Q45 19 40 21.500Q33 24 26 22Q19 25.500 12 23.500Z', '#e58a2b') +
+      ln('M30 33.500Q24 34 19 29.500M30 33.500Q36 34 41 29.500', '#4f9d5d', 1.5) + [[21, 30.500, 40], [25, 32.500, 20], [39, 30.500, -40], [35, 32.500, -20]].map(([x, y, a]) => el(x, y - 1.6, 2.6, 1.2, '#4f9d5d', `transform="rotate(${a} ${x} ${y - 1.6})"`)).join(''),
+    /* the flag of the United Kingdom */
+    england: (u) => `<clipPath id="${u}q"><path d="M30 20h30v20zv20h-30zh-30v-20zv-20h30z"/></clipPath>` + re(0, 0, 60, 40, '#1f3f9e') + ln('M0 0L60 40M60 0L0 40', '#fff', 8) +
+      ln('M0 0L60 40M60 0L0 40', '#d8283c', 5.2, `clip-path="url(#${u}q)"`) + ln('M30 0V40M0 20H60', '#fff', 13) + ln('M30 0V40M0 20H60', '#d8283c', 7.6),
+    france: () => re(0, 0, 20, 40, '#2a52be') + re(20, 0, 20, 40, '#fff') + re(40, 0, 20, 40, '#e8413c'),
+    japan: () => re(0, 0, 60, 40, '#fff') + ci(30, 20, 11.500, '#d7263d'),
+    china: () => re(0, 0, 60, 40, '#e0301e') + pa(DU.starD(11, 11, 6.500), '#ffd92e') + [[21, 4.500, 20], [25.500, 9, 45], [25.500, 15.500, 0], [21, 20, 25]].map(([x, y, a]) => pa(DU.starD(x, y, 2.300, 5, 0.45, -90 + a), '#ffd92e')).join(''),
+    ukraine: () => re(0, 0, 60, 20, '#2f7fe0') + re(0, 20, 60, 20, '#ffd500'),
+    romania: () => re(0, 0, 20, 40, '#1f3f9e') + re(20, 0, 20, 40, '#fcd116') + re(40, 0, 20, 40, '#d8283c'),
+  };
+  PL.flag = function (id, cls) {
+    const f = FLAGS[id];
+    if (!f) return '';
+    const u = DU.uid('fl');
+    return `<svg class="${cls || 'pl-flag'}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" aria-hidden="true" focusable="false"><clipPath id="${u}"><rect width="60" height="40" rx="5"/></clipPath><g clip-path="url(#${u})">${f(u)}</g><rect x=".75" y=".75" width="58.5" height="38.5" rx="4.4" fill="none" stroke="#4b3878" stroke-opacity=".3" stroke-width="1.5"/></svg>`;
   };
 })();

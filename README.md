@@ -34,7 +34,8 @@ lines up on every height and build.
 | `js/album.js` | the sticker album, the secret combinations, and the living effects on backgrounds |
 | `js/store.js`, `js/sound.js`, `js/app.js` | saving, sound effects, screens |
 | `js/bike.js` | her bikes: what a bike is made of, the choices and prices of the workshop, which bikes she has, the sound of her bell |
-| `js/places.js`, `css/places.css` | the places she can ride to: the catalogue with prices in stars, which places are hers, their postcards, and the contract a place plugs into (see "Adding a place") |
+| `js/places.js`, `css/places.css` | the places she can ride to: the catalogue with prices in stars, which places are hers, their postcards, the flags of the countries, her passport, and the contract a place plugs into (see "Adding a place") |
+| `js/fly.js`, `css/fly.css` | the airport hall: the departures board "לאן טסים?" with the countries, her passport of stamps, and the flight to a country (see "Flying") |
 | `js/ride*.js`, `lib/three.min.js` | the 3D bike ride and the bike workshop (see below) |
 
 To add an item, add an object to one of the `DU.addItems([...])` lists: `id`, `slot`,
@@ -81,6 +82,8 @@ The whole contract is written at the top of `js/places.js`. In short:
 
 1. Add an entry to `DU.places.LIST` in `js/places.js`: `id`, Hebrew `name`, `price` in stars, `kind`
    (`'city'`, `'sky'` or `'land'`: see "Adding a place on a generated route"), `files` (what is fetched for this place when she rides there), and
+   (`'city'`, `'sky'` or `'land'`, a generated route), `via: 'airport'` for a country (see "Flying"), `files` (what is
+   fetched for this place when she rides there), and
    `ready: true` once those files exist (until then the picker shows "בקרוב"). Draw its postcard in
    `CARDS` in the same file (an SVG of 400×300; the middle is what every screen shows).
 2. A place on real streets bakes its data like `js/ride-data.js` and registers it as
@@ -95,6 +98,19 @@ The whole contract is written at the top of `js/places.js`. In short:
    the bike pitches with the slope.
 
 The picker, buying with stars, loading the files and the end card need no change.
+
+### Flying
+
+The airport is a place in the picker like the others, and she gets there by bike. When she arrives, the end card
+offers "לטוס לארץ אחרת", which opens the departures board in the airport hall ("לאן טסים?", `js/fly.js`): seven
+countries, each a postcard with its flag. Cyprus is free, the others are bought with stars right there. She picks a
+country that is hers, and a short flight shows her waving from the window of the plane, her bike in the hold ("גם
+האופניים טסים!") and a little map with the way from Israel; a tap lands at once. Then the ride of that country starts,
+from its own little airport gate. Her passport, under the board, gets the stamp of every country she has ridden in.
+At the end of a ride in a country the card reads "לטוס הביתה" (her room), "עוד רכיבה" (the same country again, without
+flying) and "ארץ אחרת" (back to the board).
+A country is a catalogue entry with `via: 'airport'`: it never shows in the home picker, and it can be ridden only
+while the airport is hers. Its ride is an ordinary place module (`DU.RIDE_PLACE[id]`, item 7 of the contract).
 
 ### The way to Dinosaur City
 

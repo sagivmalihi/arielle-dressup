@@ -1,9 +1,12 @@
 /* ride.js — the bike ride: a small 3D game along a baked route. Where she rides to is a "place" (places.js):
    the school through the real streets (ride-data.js), and whatever other places register themselves.
      DU.ride.start({ state, bike, place, veil, run, quality,
-                     onReward(stars, info), onExit(), onGarage(), onPlaces(state), onSchool(state) }) → { stop() }
+                     onReward(stars, info), onExit(), onGarage(), onPlaces(state), onSchool(state), onFly(state) }) → { stop() }
    place = a place id ('school' when left out). onPlaces: the end card gets a "another place" button.
    onSchool: at the school the end card gets the door ("להיכנס לבית הספר").
+   onFly: at the airport the end card gets "לטוס לארץ אחרת" (the departures board, fly.js). In a country (a place
+   with `via` in the catalogue) the bar starts with a plane, and the end card reads "לטוס הביתה" (onExit) ·
+   "עוד רכיבה" · "ארץ אחרת" (onFly). onReward may return a line of HTML for the end card (a new stamp in her passport).
    The city comes from ride-world.js, the girl and her bike from ride-rider.js, the stars, cones,
    pigeons, cars and people from ride-models.js. This file is the game itself: the path, the camera,
    steering, what lies on the road, the traffic lights, the HUD, the arrival.
@@ -41,6 +44,7 @@
     flag: svg('<g stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V5" fill="none" stroke-width="3.4"/><path d="M12 7H38L32 15.5L38 24H12Z" fill="#ff5fa2"/><circle cx="12" cy="5" r="2.6" fill="#ffd24d"/><path d="M5 44H20" fill="none"/></g>'),
     pin: svg('<g stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M24 44C15 32 10 26 10 19A14 14 0 0 1 38 19C38 26 33 32 24 44Z" fill="#8b6cf0"/><circle cx="24" cy="19" r="5.500" fill="#fff"/></g>'),
     door: svg('<g stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 43H42" fill="none"/><path d="M12 43V7H36V43" fill="#fff"/><path d="M12 7L28 11V46L12 43Z" fill="#ffd24d"/><circle cx="23.500" cy="27" r="2" fill="#4b3564" stroke="none"/></g>'),
+    plane: svg('<g transform="rotate(45 24 24)" stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M21 17L3 28V33L21 28ZM27 17L45 28V33L27 28ZM21 37L14 42.500V46L21 44ZM27 37L34 42.500V46L27 44Z" fill="#ff8fc0"/><path d="M24 2C27.500 2 28.500 7 28.500 11V38C28.500 42 26.500 46 24 46C21.500 46 19.500 42 19.500 38V11C19.500 7 20.500 2 24 2Z" fill="#fff"/><path d="M21.600 11Q24 8 26.400 11" fill="none" stroke="#5aa9ff"/></g>'),
     red: svg('<circle cx="24" cy="24" r="17" fill="#ff5a5a" stroke="#fff" stroke-width="5"/>'),
     green: svg('<circle cx="24" cy="24" r="17" fill="#3fd07a" stroke="#fff" stroke-width="5"/>'),
   };
@@ -220,13 +224,14 @@
   function placeOf(id) {
     const def = (DU.places && DU.places.get(id)) || { id, name: '' }, own = PLACES[id] || {};
     const to = def.name ? 'ל' + def.name : '';
+    const at = def.via && def.name ? 'ב' + def.name : ''; // a country: she has landed there before the ride starts
     const rd = typeof own.data === 'function' ? own.data(id) : own.data;
     let icon = own.icon || ICON.flag;
     if (!/class="[^"]*du-ico/.test(icon)) icon = icon.replace('<svg', '<svg class="du-ico"'); // drawn at the size of the text around it, like the other icons
     return {
       id, def, own,
       data: rd || (DU.RIDE_DATA_OF || {})[id] || (id === 'school' ? DU.RIDE_DATA : null),
-      texts: Object.assign({ start: to ? `רוכבים ${to}!` : 'יוצאים לרכיבה!', arrive: to ? `הגעת ${to}!` : 'הגעת!', row: to ? `הגעת ${to}` : 'הגעת', arch: 'הגענו!', archBack: 'כל הכבוד!' }, own.texts),
+      texts: Object.assign({ start: at ? `רוכבים ${at}!` : to ? `רוכבים ${to}!` : 'יוצאים לרכיבה!', arrive: to ? `הגעת ${to}!` : 'הגעת!', row: to ? `הגעת ${to}` : 'הגעת', arch: 'הגענו!', archBack: 'כל הכבוד!' }, own.texts),
       icon,
     };
   }
@@ -261,7 +266,7 @@
       <div class="ride-hud" hidden>
         <div class="ride-top">
           <button class="round-btn" data-ride="exit" aria-label="לצאת">${ico('home')}</button>
-          <div class="ride-prog"><span class="rp-end">${ico('home')}</span><div class="rp-bar"><i></i><b>${ICON.bike}</b></div><span class="rp-end">${PL.icon}</span></div>
+          <div class="ride-prog"><span class="rp-end">${PL.def.via ? ICON.plane : ico('home')}</span><div class="rp-bar"><i></i><b>${ICON.bike}</b></div><span class="rp-end">${PL.icon}</span></div>
           <div class="stars-pill ride-stars">${ico('star')} <span>0</span></div>
           <button class="round-btn" data-ride="mute" aria-label="צליל">${ico(DU.sound && DU.sound.muted ? 'mute' : 'sound')}</button>
         </div>
@@ -943,8 +948,11 @@
         [PL.icon, esc(texts.row), 100],
       ];
       if (careful) rows.push([ICON.bike, g.bumps === 0 ? 'רכיבה מושלמת' : 'רכיבה זהירה', careful]);
-      const door = PL.id === 'school' && o.onSchool; // at the school she can go inside
-      const more = (o.onPlaces ? `<button class="btn white small" data-ride="places">${ICON.pin} מקום אחר</button>` : '') + (o.onGarage ? `<button class="btn white small" data-ride="garage">${DU.bike.icon('wrench')} לעצב את האופניים</button>` : '');
+      const abroad = !!PL.def.via; // a country: she flew here, so she flies home, or on to another country
+      // the one golden button: at the school she can go inside, at the airport she can fly
+      const door = PL.id === 'school' && o.onSchool ? ['school', ICON.door, texts.enter || 'להיכנס'] : PL.id === 'airport' && o.onFly ? ['fly', ICON.plane, texts.fly || 'לטוס לארץ אחרת'] : null;
+      const other = abroad ? (o.onFly ? `<button class="btn white small" data-ride="fly">${ICON.plane} ארץ אחרת</button>` : '') : o.onPlaces ? `<button class="btn white small" data-ride="places">${ICON.pin} מקום אחר</button>` : '';
+      const more = other + (o.onGarage ? `<button class="btn white small" data-ride="garage">${DU.bike.icon('wrench')} לעצב את האופניים</button>` : '');
       panel.innerHTML = `
         <div class="ride-card${door ? ' has-door' : ''}">
           <h2>איזו רכיבה!</h2>
@@ -952,12 +960,17 @@
           <div class="ride-total">${ico('star')} <span dir="ltr">+${total}</span></div>
           ${g.polite ? `<p class="ride-note">${ICON.bell} צלצלת בנימוס ${g.polite} פעמים — כל הכבוד!</p>` : ''}
           ${g.top > CRUISE + 1.5 ? `<p class="ride-note">${ICON.rocket} הכי מהר שרכבת: <b dir="ltr">${Math.round(g.top * 3.6)}</b> קמ״ש</p>` : ''}
-          ${door ? `<div class="row"><button class="btn big ride-door" data-ride="school">${ICON.door} ${esc(texts.enter || 'להיכנס')}</button></div>` : ''}
-          <div class="row"><button class="btn ${door ? 'white' : 'big'}" data-ride="home">${ico('home')} הביתה</button><button class="btn white" data-ride="again">${ICON.bike} עוד רכיבה</button></div>
+          ${door ? `<div class="row"><button class="btn big ride-door" data-ride="${door[0]}">${door[1]} ${esc(door[2])}</button></div>` : ''}
+          <div class="row"><button class="btn ${door ? 'white' : 'big'}" data-ride="home">${abroad ? ICON.plane + ' לטוס הביתה' : ico('home') + ' הביתה'}</button><button class="btn white" data-ride="again">${ICON.bike} עוד רכיבה</button></div>
           ${more ? `<div class="row tight">${more}</div>` : ''}
         </div>`;
       panel.className = 'ride-panel end'; panel.hidden = false; hud.classList.add('quiet');
-      if (o.onReward) { try { o.onReward(total, { stars: g.stars, bumps: g.bumps, polite: g.polite, top: g.top, place: PL.id }); } catch (e) { console.error(e); } }
+      if (o.onReward) {
+        try {
+          const news = o.onReward(total, { stars: g.stars, bumps: g.bumps, polite: g.polite, top: g.top, place: PL.id });
+          if (news && typeof news === 'string') $('.ride-total', panel).insertAdjacentHTML('afterend', `<p class="ride-note news">${news}</p>`); // the app has something to tell her (a new stamp)
+        } catch (e) { console.error(e); }
+      }
       DU.sound && DU.sound.play && DU.sound.play('buy');
     }
     function askExit() {
@@ -982,6 +995,7 @@
       if (again === 'garage' && o.onGarage) o.onGarage();
       else if (again === 'places' && o.onPlaces) o.onPlaces(state);
       else if (again === 'school' && o.onSchool) o.onSchool(state);
+      else if (again === 'fly' && o.onFly) o.onFly(state);
       else if (again === true) DU.ride.start(Object.assign({}, o, { veil: null, run: (o.run || 0) + 1, bike: DU.bike.cur() })); // the same place once more
       else if (o.onExit) o.onExit();
     }
@@ -1035,7 +1049,7 @@
       if (a === 'exit') askExit();
       else if (a === 'quit' || a === 'home') quit();
       else if (a === 'again') quit(true);
-      else if (a === 'garage' || a === 'places' || a === 'school') quit(a);
+      else if (a === 'garage' || a === 'places' || a === 'school' || a === 'fly') quit(a);
       else if (a === 'resume') { g.paused = false; panel.hidden = true; loop.last = performance.now(); }
       else if (a === 'mute') { if (DU.app && DU.app.actions) DU.app.actions.mute(); b.innerHTML = ico(DU.sound && DU.sound.muted ? 'mute' : 'sound'); }
     });

@@ -10,11 +10,14 @@
 .pl-head h3 .du-ico { font-size: 1.25em; flex: none; }
 .pl-head .round-btn .du-ico { font-size: .8em; }
 
-/* two rows of two; the grid is never wider than what lets both rows fit the height of the screen */
+/* Two rows, half of the places in each (pickPlace gives --n, how many places, and --half). The grid is never wider than
+   what lets all its rows fit the height of the screen: --chrome is everything above and below the grid, --cap the
+   caption of a card with its border, --ar the shape of the picture (--pic) as a number. */
 .pl-grid {
-  --pic: 16 / 9; --ar: 1.7778;
-  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; align-content: center;
-  width: min(100%, calc((var(--vh) - 276px) * var(--ar) + 40px)); margin: 0 auto; padding: 2px;
+  --pic: 4 / 3; --ar: 1.3333; --cols: var(--half, 3); --rows: 2; --chrome: 132px; --cap: 64px; --gy: 16px; --gx: 18px;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gy) var(--gx); align-content: center;
+  width: min(100%, calc(((var(--vh) - var(--chrome) - (var(--rows) - 1) * var(--gy)) / var(--rows) - var(--cap)) * var(--ar) * var(--cols) + (var(--cols) - 1) * var(--gx) + 4px));
+  margin: 0 auto; padding: 2px;
 }
 .pl-card {
   position: relative; display: flex; flex-direction: column; min-width: 0; text-align: start; background: #fff; border: 5px solid #fff; border-radius: 26px; overflow: hidden;
@@ -51,23 +54,31 @@
 .pl-card.fresh { animation: pl-fresh 1.5s ease-out; }
 @keyframes pl-fresh { 0% { box-shadow: 0 0 0 0 rgba(255, 210, 77, .95), 0 12px 22px rgba(120, 90, 160, .22); transform: scale(.96); } 30% { transform: scale(1.04); } 100% { box-shadow: 0 0 0 26px rgba(255, 210, 77, 0), 0 12px 22px rgba(120, 90, 160, .22); } }
 
+/* the flag of a country (places.js: DU.places.flag), the size of the words next to it */
+.pl-flag { display: inline-block; width: 1.5em; height: 1em; flex: none; vertical-align: -.12em; }
+
 /* buying a place */
 .pl-buy { width: min(480px, 94vw); }
+.pl-buy h3 .pl-flag { margin-inline-end: .4em; }
 .pl-buy-pic { width: min(380px, 100%); aspect-ratio: 16 / 10; margin: 0 auto 10px; border-radius: 22px; overflow: hidden; border: 5px solid #f3eafb; background: #e6f5ff; }
 .pl-buy .btn .du-ico { margin-inline-end: 2px; }
 
-/* a tall screen: squarer postcards, as wide as the screen lets them be */
+/* a tall screen: two in a row, as wide as the screen lets them be */
 @media (orientation: portrait) {
-  .pl-grid { --pic: 5 / 4; --ar: 1.25; gap: 14px; }
+  .pl-grid { --cols: 2; --rows: var(--half, 3); --gy: 14px; --gx: 14px; }
 }
-/* a low, wide screen (a phone on its side, a small laptop window): the four in one row */
+/* a low, wide screen (a phone on its side, a small laptop window): all of them in one row, square pictures,
+   the name over its tag (two lines for a long name) */
 @media (orientation: landscape) and (max-height: 640px) {
   .places { gap: 8px; padding: 8px 14px 12px; border-radius: 28px; }
-  .pl-grid { --pic: 6 / 5; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(100%, calc((var(--vh) - 196px) * 4.8 + 76px)); }
-  .pl-cap { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-height: 0; padding: 6px 8px 8px; text-align: center; }
-  .pl-cap > b { font-size: clamp(15px, 2vw, 20px); }
-  .pl-tag { justify-content: center; height: 32px; font-size: 15px; padding: 0 8px; }
-  .pl-card.locked .pl-pic::after { width: 36px; height: 36px; top: 6px; inset-inline-start: 6px; }
+  .pl-grid { --pic: 1 / 1; --ar: 1; --cols: var(--n, 6); --rows: 1; --chrome: 92px; --cap: 100px; --gx: 10px; }
+  .pl-card { border-width: 4px; border-radius: 20px; }
+  .pl-pic { border-radius: 15px 15px 0 0; }
+  .pl-cap { flex: 1; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; min-height: 0; padding: 6px 6px 8px; text-align: center; }
+  .pl-cap > b { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 2.1em; font-size: clamp(14px, 1.9vw, 19px); line-height: 1.05; white-space: normal; text-wrap: balance; }
+  .pl-tag { justify-content: center; height: 30px; font-size: 14px; padding: 0 6px; }
+  .pl-card.locked .pl-pic::after { width: 32px; height: 32px; top: 5px; inset-inline-start: 5px; }
+  .pl-card.soon .pl-pic::after { font-size: 17px; padding: 2px 12px 4px; }
 }
 @media (max-height: 420px) {
   .places-back { padding: 6px; }
@@ -83,7 +94,7 @@
 /* a narrow screen (a phone held upright): the name over its tag, so a long name is not cut */
 @media (max-width: 620px) {
   .places { padding: 10px 10px 14px; }
-  .pl-grid { gap: 10px; }
+  .pl-grid { --gy: 10px; --gx: 10px; --cap: 86px; }
   .pl-cap { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-height: 0; padding: 6px 6px 8px; text-align: center; }
   .pl-cap > b { font-size: clamp(14px, 4.4vw, 20px); }
   .pl-tag { justify-content: center; height: 32px; font-size: 15px; padding: 0 8px; }

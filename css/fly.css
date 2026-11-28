@@ -1,0 +1,185 @@
+/* fly.css — "לאן טסים?": the departures hall of the airport and the flight (js/fly.js).
+   The cards on the board are the postcards of places.css (.pl-card); fly.js sets the sizes that depend on the screen:
+   --cols and --cw (how many cards in a row, how wide each is), --me / --me-x / --me-y (how tall she stands, where her
+   middle is, how high her feet are), and in the flight --head, --pw and --mw (the title, the plane, the map). */
+.fly {
+  position: relative; width: 100%; height: 100%; overflow: hidden; direction: rtl; color: var(--ink); background: #dff2ff;
+  display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.fly [hidden] { display: none !important; }
+.fl-hall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+/* ---------- the board: a big panel in the colours of the night sky, the title in flap letters ---------- */
+.fl-board {
+  position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px;
+  margin: max(10px, env(safe-area-inset-top, 0px)) 12px 0; padding: 10px 14px 16px; border-radius: 32px; border: 6px solid #fff;
+  background: radial-gradient(circle at 12% 18%, rgba(255, 255, 255, .1) 0 2px, transparent 3px) 0 0 / 34px 34px, linear-gradient(180deg, #5b4fb8, #3f3a8f);
+  box-shadow: 0 8px 0 #c9bdf0, 0 20px 40px rgba(50, 30, 110, .3);
+}
+.fl-board::before, .fl-board::after { /* the two poles it hangs from */
+  content: ''; position: absolute; top: -40px; width: 10px; height: 34px; border-radius: 5px; background: #fff; box-shadow: inset -3px 0 0 #e2dcf3;
+}
+.fl-board::before { left: 18%; } .fl-board::after { right: 18%; }
+.fl-head { flex: none; display: flex; align-items: center; gap: 10px; }
+.fl-title { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(24px, 3.4vw, 38px); font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+.fl-title > .du-ico { font-size: 1.15em; flex: none; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
+.fl-flaps { display: inline-flex; gap: .45em; }
+.fl-word { display: inline-flex; gap: .08em; }
+/* each letter on its own little flap, with the line across its middle */
+.fl-word i {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.02em; height: 1.36em; padding: 0 .06em; border-radius: .16em;
+  font-style: normal; color: #ffe27a; background: linear-gradient(180deg, #2c2768 0 49%, #221e58 51% 100%); box-shadow: 0 .08em 0 #17143f, inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.fl-word i::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: #17143f; }
+.fl-head .stars-pill { box-shadow: 0 4px 0 #d9b84a; }
+
+/* the cards: rows of --cols, each card --cw wide, filled from the right; she stands in what the last row leaves free */
+.fl-grid { --ar: 1.3333; --cap: 62px; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 0 4px; }
+.fl-cards { display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: center; gap: 16px 16px; width: calc(var(--cols, 4) * var(--cw, 200px) + (var(--cols, 4) - 1) * 16px); }
+.fl-card { flex: none; width: var(--cw, 200px); border-color: #fff; box-shadow: 0 5px 0 #2a2566, 0 12px 20px rgba(10, 5, 40, .35); }
+.fl-card .pl-pic { aspect-ratio: 4 / 3; }
+.fl-card .pl-cap { gap: 6px; min-height: 0; height: calc(var(--cap) - 10px); padding: 5px 8px 6px 10px; }
+.fl-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: .3em; font-size: clamp(16px, min(1.9vw, calc(var(--cw, 200px) / 12)), 24px); }
+.fl-name .pl-flag { width: 1.45em; height: 1em; }
+.fl-name > b { min-width: 0; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-card .pl-tag { height: 34px; padding: 0 11px; font-size: 17px; }
+.fl-card.soon { box-shadow: 0 5px 0 #2a2566, 0 10px 18px rgba(10, 5, 40, .25); }
+.fl-card.soon .pl-cap .fl-name > b { color: var(--ink-soft); }
+.fl-card.open .pl-tag.go { background: #ff5fa2; box-shadow: 0 3px 0 #e0457f; }
+
+/* the letters and the cards flap into place when the board opens */
+.fl-in .fl-word i { animation: fl-flap .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+.fl-in .fl-word i:nth-child(2) { animation-delay: .07s; } .fl-in .fl-word i:nth-child(3) { animation-delay: .14s; } .fl-in .fl-word i:nth-child(4) { animation-delay: .21s; } .fl-in .fl-word i:nth-child(5) { animation-delay: .28s; }
+.fl-in .fl-word + .fl-word i { animation-delay: .3s; }
+.fl-in .fl-card { animation: fl-flap .55s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i, 0) * 70ms + .1s); }
+@keyframes fl-flap { from { transform: perspective(400px) rotateX(-90deg); opacity: 0; } 60% { opacity: 1; } }
+
+/* ---------- the floor: her passport, a row of stamps ---------- */
+.fl-floor { position: relative; z-index: 3; flex: none; display: flex; justify-content: flex-start; padding: 12px 18px max(10px, env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.fl-pass {
+  --st: clamp(46px, 7.4vh, 74px);
+  display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 14px 6px 10px; border-radius: 22px; pointer-events: auto;
+  background: #fffaf0; border: 3px solid #fff; box-shadow: 0 5px 0 #e6d6b8, 0 10px 18px rgba(90, 60, 30, .18);
+}
+.fl-book { flex: none; display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 1.7vw, 18px); font-weight: 700; color: var(--purple-d); white-space: nowrap; }
+.fl-book svg { width: calc(var(--st) * .6); height: calc(var(--st) * .78); flex: none; transform: rotate(-6deg); }
+.fl-stamps { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fl-stamp { flex: none; width: var(--st); height: var(--st); border-radius: 50%; }
+.fl-stamp svg { width: 100%; height: 100%; overflow: visible; }
+/* a stamp she has not got yet: only a pale picture of it, waiting */
+.fl-stamp:not(.on) svg { filter: grayscale(1); opacity: .16; }
+.fl-stamp.on svg { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .8)); }
+.fl-stamp.new svg { animation: fl-thump .55s .9s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes fl-thump { from { transform: scale(2.4) rotate(-14deg); opacity: 0; } 55% { transform: scale(.9); opacity: 1; } }
+
+/* ---------- she stands in the hall, her suitcase beside her ---------- */
+.fl-me { position: absolute; z-index: 4; left: calc(var(--me-x, 0px) - var(--me, 0px) * .375); bottom: calc(var(--me-y, 10px) - var(--me, 0px) * .088); width: calc(var(--me, 0px) * .75); height: var(--me, 0px); pointer-events: none; }
+.fl-me-fig { position: absolute; inset: 0; }
+.fl-me-fig svg { width: 100%; height: 100%; overflow: visible; }
+.fl-me::before { content: ''; position: absolute; left: 22%; right: 22%; bottom: 6.2%; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 50, 120, .3), transparent); }
+.fl-case { position: absolute; left: 0; bottom: 8.6%; width: 22%; aspect-ratio: 3 / 4; z-index: 1; }
+.fl-case svg { width: 100%; height: 100%; }
+
+/* ---------- the flight: a sky, the plane with her in its window, the little map ---------- */
+.fl-flight {
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; cursor: pointer;
+  display: grid; grid-template-columns: 1fr; grid-template-rows: var(--head, 80px) auto auto; grid-template-areas: "to" "stage" "map";
+  align-content: space-evenly; justify-items: center; padding: max(8px, env(safe-area-inset-top, 0px)) 12px max(10px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #7fc8ff 0%, #bfe6ff 55%, #fff1f7 100%); animation: fl-fade .35s ease-out;
+}
+@keyframes fl-fade { from { opacity: 0; } }
+.fl-flight.side { grid-template-columns: auto auto; grid-template-rows: var(--head, 80px) 1fr; grid-template-areas: "to to" "map stage"; align-items: center; justify-content: space-evenly; align-content: stretch; }
+.fl-sky { position: absolute; inset: 0; pointer-events: none; }
+.fl-cloud {
+  position: absolute; width: calc(120px * var(--k, 1)); height: calc(36px * var(--k, 1)); border-radius: 999px; background: rgba(255, 255, 255, .85);
+  animation: fl-cloud 8s linear infinite;
+}
+.fl-cloud::before, .fl-cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.fl-cloud::before { width: 46%; height: 140%; left: 16%; bottom: 20%; }
+.fl-cloud::after { width: 34%; height: 110%; left: 50%; bottom: 25%; }
+/* the clouds go by behind her: the plane flies to the left, so they drift to the right (east: the other way) */
+@keyframes fl-cloud { from { transform: translateX(-60vw); } to { transform: translateX(60vw); } }
+.fl-flight.east .fl-cloud { animation-direction: reverse; }
+.fl-to {
+  grid-area: to; align-self: center; position: relative; z-index: 2; margin: 0; display: flex; align-items: center; gap: 12px; padding: .2em .9em .28em; border-radius: 999px;
+  background: #fff; color: var(--pink-d); font-size: clamp(24px, 4.2vw, 44px); font-weight: 700; line-height: 1.05; white-space: nowrap; box-shadow: 0 5px 0 #f3c6dc, 0 12px 24px rgba(120, 60, 140, .2);
+  animation: fl-pop .45s .15s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.fl-to .du-ico { font-size: 1.1em; flex: none; }
+@keyframes fl-pop { from { transform: scale(.3); opacity: 0; } }
+.fl-stage { grid-area: stage; position: relative; z-index: 2; width: var(--pw, 600px); aspect-ratio: 400 / 230; }
+.fl-plane { position: absolute; inset: 0; animation: fl-arrive .9s cubic-bezier(.2, .9, .3, 1) both, fl-bob 2.2s 0.9s ease-in-out infinite alternate; }
+@keyframes fl-arrive { from { transform: translateX(70vw) rotate(-6deg); } }
+@keyframes fl-bob { from { transform: translateY(-1.6%) rotate(-1deg); } to { transform: translateY(1.6%) rotate(.6deg); } }
+.fl-flight.east .fl-plane { animation-name: fl-arrive-e, fl-bob-e; }
+@keyframes fl-arrive-e { from { transform: scaleX(-1) translateX(70vw) rotate(-6deg); } }
+@keyframes fl-bob-e { from { transform: scaleX(-1) translateY(-1.6%) rotate(-1deg); } to { transform: scaleX(-1) translateY(1.6%) rotate(.6deg); } }
+.fl-plane-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fl-trail { position: absolute; left: 96%; top: 36%; width: 60%; height: 7%; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0)); }
+/* her window (x 128–208, y 64–134 of the plane) and the open hold with her bike (x 250–334, y 100–164) */
+.fl-win { position: absolute; left: 32%; top: 27.8%; width: 20%; height: 30.4%; border-radius: 26% / 30%; overflow: hidden; background: linear-gradient(180deg, #ffe9f3, #ffd1e5); box-shadow: inset 0 0 0 3px #fff; }
+.fl-win-in { position: absolute; left: 50%; height: 270%; aspect-ratio: 3 / 4; transform: translateX(-50%); }
+.fl-win-in svg { width: 100%; height: 100%; overflow: visible; }
+.fl-win::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(130deg, rgba(255, 255, 255, .45) 0 18%, transparent 19% 100%); pointer-events: none; }
+.fl-hold { position: absolute; left: 62.5%; top: 43.5%; width: 21%; height: 27.8%; border-radius: 10%; overflow: hidden; background: linear-gradient(180deg, #fff3cf, #ffe2a0); box-shadow: inset 0 0 0 3px #fff; }
+.fl-hold svg { position: absolute; left: 8%; right: 8%; top: 6%; bottom: 4%; width: 84%; height: 90%; }
+.fl-bubble {
+  position: absolute; z-index: 3; left: 52%; bottom: 82%; width: max-content; max-width: 46vw; padding: .38em .85em .44em; border-radius: 1em; background: #fff;
+  color: var(--purple-d); font-weight: 700; font-size: clamp(16px, 2.2vw, 24px); line-height: 1.1; white-space: nowrap;
+  box-shadow: 0 4px 0 #dccbee, 0 10px 18px rgba(80, 50, 140, .2); transform: scale(0); transform-origin: 70% 120%; transition: transform .38s cubic-bezier(.3, 1.8, .5, 1);
+}
+.fl-bubble::after { content: ''; position: absolute; left: 66%; top: calc(100% - 2px); border: 12px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.fl-bubble.on { transform: scale(1); }
+.fl-flight.east .fl-bubble { left: auto; right: 52%; transform-origin: 30% 120%; }
+.fl-flight.east .fl-bubble::after { left: 22%; }
+.fl-map { grid-area: map; position: relative; z-index: 2; width: var(--mw, 300px); aspect-ratio: 2 / 1; border-radius: 18px; border: 5px solid #fff; overflow: visible; box-shadow: 0 6px 0 rgba(80, 120, 170, .3), 0 12px 24px rgba(40, 80, 140, .2); }
+.fl-map-art { display: block; width: 100%; height: 100%; border-radius: 13px; }
+.fl-pin {
+  position: absolute; display: inline-flex; align-items: center; gap: .3em; padding: .16em .5em .2em; border-radius: 999px; transform: translate(-50%, 45%);
+  background: rgba(255, 255, 255, .95); font-weight: 700; font-size: clamp(13px, calc(var(--mw, 300px) / 22), 19px); line-height: 1; white-space: nowrap; box-shadow: 0 2px 0 rgba(75, 53, 100, .2);
+}
+.fl-pin .du-ico { width: 1.1em; height: 1.1em; flex: none; }
+.fl-pin .pl-flag { width: 1.35em; height: .9em; }
+.fl-pin.dest { transform: translate(-50%, -150%); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); color: var(--pink-d); }
+.fl-pin.dest.on { transform: translate(-50%, -150%) scale(1.22); }
+.fl-quit { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top, 0px)); right: 12px; }
+.fl-skip {
+  position: absolute; z-index: 5; left: 12px; bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding: .34em .9em .4em; border-radius: 99px; pointer-events: none;
+  background: rgba(75, 53, 100, .45); color: #fff; font-weight: 500; font-size: 14px; white-space: nowrap; animation: fl-fade .4s 1.2s both;
+}
+
+/* ---------- a tall screen (an iPad held upright): three in a row ---------- */
+.fl-tall .fl-board { margin-top: max(14px, env(safe-area-inset-top, 0px)); }
+.fl-tall .fl-cards { gap: 14px 14px; width: calc(var(--cols, 3) * var(--cw, 200px) + (var(--cols, 3) - 1) * 14px); }
+.fl-tall .fl-title { font-size: clamp(24px, 4.6vw, 40px); }
+
+/* ---------- a low screen (a phone on its side): the seven in one row, square pictures, the name over its tag ---------- */
+.fl-low .fl-board { margin: max(6px, env(safe-area-inset-top, 0px)) 8px 0; padding: 6px 10px 10px; gap: 6px; border-width: 4px; border-radius: 24px; }
+.fl-low .fl-board::before, .fl-low .fl-board::after { display: none; }
+.fl-low .fl-head .round-btn, .fl-low .fl-head .stars-pill { height: 40px; }
+.fl-low .fl-head .round-btn { width: 40px; font-size: 20px; }
+.fl-low .fl-head .stars-pill { font-size: 18px; padding: 0 12px; }
+.fl-low .fl-title { font-size: 22px; }
+.fl-low .fl-grid { --ar: 1; --cap: 74px; }
+.fl-low .fl-cards { gap: 8px 8px; width: calc(7 * var(--cw, 100px) + 6 * 8px); }
+.fl-low .fl-card { border-width: 4px; border-radius: 18px; }
+.fl-low .fl-card .pl-pic { aspect-ratio: 1 / 1; border-radius: 14px 14px 0 0; }
+.fl-low .fl-card .pl-cap { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 4px 4px 5px; text-align: center; }
+.fl-low .fl-name { justify-content: center; font-size: clamp(13px, 1.8vw, 17px); }
+.fl-low .fl-card .pl-tag { justify-content: center; height: 28px; font-size: 14px; padding: 0 6px; }
+.fl-low .fl-card.locked .pl-pic::after { width: 28px; height: 28px; top: 4px; inset-inline-start: 4px; }
+.fl-low .fl-card.soon .pl-pic::after { font-size: 15px; padding: 2px 10px 4px; }
+.fl-low .fl-floor { justify-content: center; padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)); }
+.fl-low .fl-pass { --st: 44px; padding: 3px 12px 3px 8px; border-radius: 18px; gap: 8px; }
+@media (max-height: 520px) {
+  .fl-flight .fl-to { font-size: 24px; }
+  .fl-skip { font-size: 12px; }
+  .fl-quit { width: 40px; height: 40px; font-size: 20px; }
+}
+
+/* nothing moves for who asked for that: the plane stands, the map shows the whole way at once */
+@media (prefers-reduced-motion: reduce) {
+  .fly *, .fly *::before, .fly *::after { animation: none !important; transition: none !important; }
+  .fl-flight.east .fl-plane { transform: scaleX(-1); }
+  .fl-bubble { transform: scale(1); }
+}
