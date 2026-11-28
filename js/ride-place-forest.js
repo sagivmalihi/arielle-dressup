@@ -9,7 +9,9 @@
      הגבעה          a climb through birches and a fast downhill with long curves; butterflies, rabbits
      הקרחת          a sunny clearing: a tree house, a picnic, and the animals of the forest waiting for her
    Treasures instead of traffic: acorns (1 star), berries (5), mushrooms (5); logs and puddles to hop over.
-   The animals here are all round, soft-coloured and smiling, like the dinosaurs of Dinosaur City. */
+   The animals here are all round, soft-coloured and smiling, like the dinosaurs of Dinosaur City.
+   Its models: DU.rideScene.forest.make(kind, opts): deer { fawn, alert } · squirrel · hedgehog · rabbit { col } · owl ·
+   frog { pad } · butterflies { n, cols } · dragonfly { col } · treeHouse · picnic · stump. */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
