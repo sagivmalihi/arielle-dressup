@@ -70,12 +70,12 @@
     ],
     stretches: [
       { id: 'mountains', name: 'דרך ההרים', sky: 'meadow', road: { kind: 'asphalt', lane: false, col: '#8d94a0', col2: '#868d99' },
-        path: [{ go: 60, mark: 'airport' }, { r: 110, turn: 50, rise: 8 }, { go: 40, mark: 'meadow' }, { go: 16, road: { kind: 'bridge', style: 'wood' }, mark: 'brook' }, { go: 40, rise: -3 }, { r: 100, turn: -75 }, { go: 60, rise: 10, mark: 'woods' }, { r: 140, turn: 35, rise: 4 }],
+        path: [{ go: 60, mark: 'airport' }, { r: 110, turn: 50, rise: 8 }, { go: 40, mark: 'meadow' }, { go: 16, road: { kind: 'bridge', style: 'wood' }, mark: 'brook' }, { go: 40, rise: -3 }, { r: 100, turn: -75 }, { go: 70, rise: 8, mark: 'woods' }, { r: 140, turn: 35, rise: 4 }],
         land: { roll: 2.2, slope: 0.06, ground: ['#98d27a', '#86c76a'] },
         scatter: [
-          { model: spruce, s: ['start', 'meadow-12'], per: 45, lat: [7, 90], scale: [0.8, 1.5] },
+          { model: spruce, s: ['start', 'meadow-12'], per: 32, lat: [7, 90], scale: [0.8, 1.5] },
           { model: spruce, s: ['meadow-12', 'brook+40'], per: 8, lat: [40, 90], scale: [0.9, 1.4] },
-          { model: spruce, s: ['brook+40', 'village'], per: 55, lat: [7, 90], scale: [0.8, 1.6] },
+          { model: spruce, s: ['brook+40', 'village'], per: 36, lat: [7, 90], scale: [0.8, 1.6] },
           { model: () => R.still('haystack'), s: ['airport+70', 'brook+40'], n: 7, lat: [14, 40], side: 'right', variants: 1, scale: [0.8, 1.1] },
           { model: () => R.still('haystack', { seed: 1 }), s: ['meadow-20', 'brook+40'], n: 4, lat: [30, 46], side: 'left', variants: 1 },
           { model: () => R.still('fence', { len: 20 }), s: ['meadow-34', 'brook+50'], every: 20, lat: 6.5, face: 'along', variants: 1, clear: 5.5 },
@@ -88,9 +88,9 @@
         land: { roll: 0.6, slope: 0.02, ground: ['#a6dc84', '#96d276'] },
         fall: { kind: 'petals', n: 60, colors: ['#ffffff', '#ffd9ea', '#ffc1dd'] },
         scatter: [
-          // the houses, their doors to the road (written out: in this version of the kit face 'road' turns things away from it)
-          { model: house, every: 24, lat: 14.5, side: 'right', face: 'along', turn: 90, jitter: 0.1, variants: 3, gaps: 0.12, s: ['village+4', 'castle-6'] },
-          { model: house, every: 24, offset: 12, lat: 14.5, side: 'left', face: 'along', turn: -90, jitter: 0.1, variants: 3, gaps: 0.12, s: ['village+4', 'castle-6'] },
+          // the houses, their doors to the road; the two sides out of step
+          { model: house, every: 24, lat: 14.5, side: 'right', face: 'road', jitter: 0.1, variants: 3, gaps: 0.12, s: ['village+4', 'castle-6'] },
+          { model: house, every: 24, offset: 12, lat: 14.5, side: 'left', face: 'road', jitter: 0.1, variants: 3, gaps: 0.12, s: ['village+4', 'castle-6'] },
           { model: () => R.still('fence', { len: 3, style: 'picket' }), every: 3.2, lat: 7.9, face: 'along', variants: 1, gaps: 0.22, clear: 5.5, s: ['village+4', 'castle-6'] },
           { model: 'broadleaf', opts: { fruit: '#ff5f6e', h: 5 }, n: 26, lat: [21, 40] },
           { model: 'blossom', n: 14, lat: [20, 40] },
@@ -111,35 +111,35 @@
         ],
         beats: ['eggs', 'line', 'zig', 'jumpstars', 'egg', 'bigstar'], fixed: true },
     ],
-    patches: [{ s: ['end-22', 'end+32'], lat: [-24, 24], color: '#a2d983', flat: true, edge: 4 }], // the hilltop the castle stands on
+    patches: [{ s: ['end-25', 'end+28'], lat: [-24, 24], color: '#a2d983', flat: true, edge: 4 }], // the hilltop the castle stands on
     water: [{ kind: 'stream', pts: [['brook-50', 46], ['brook-14', 12], ['brook+8', 0], ['brook+30', -12], ['brook+70', -44]], w: 4 }],
     things: [
       // the little airport where she landed: she rides out of its doors; the plane she came in; the flag of Romania
       { model: () => A.make('terminal', { w: 30, d: 12, text: 'ברוכה הבאה לרומניה!' }), s: -22, face: 'along', pad: 22 },
       { model: () => A.still('airliner', { seed: 2 }), s: -14, lat: -36, face: 'along', turn: -35 },
       { model: () => A.make('flag', { country: 'romania', h: 6 }), s: 10, lat: -7, face: 'back' },
-      { model: () => R.make('well'), s: 'meadow-12', lat: 11, face: 90 },
+      { model: () => R.make('well'), s: 'meadow-12', lat: 11, face: 'road' },
       // the carved gates of the village: she rides through them
       { model: () => R.make('gate', { width: 10 }), s: 'village+12', face: 'back', gate: true, pad: 7 },
       { model: () => R.make('gate', { width: 10, side: false }), s: 'gate2+10', face: 'back', gate: true, pad: 7 },
       { model: () => R.make('gate', { width: 10 }), s: 'gate3+20', face: 'back', gate: true, pad: 7 },
-      { model: () => R.make('well'), s: 'village+60', lat: 11, face: 90 },
-      { model: () => R.make('well'), s: 'gate2+64', lat: -11, face: -90 },
+      { model: () => R.make('well'), s: 'village+60', lat: 11, face: 'road' },
+      { model: () => R.make('well'), s: 'gate2+64', lat: -11, face: 'road' },
       // up the hill: a sign, two bales, and the castle at the top
       { model: () => L.signPost('לטירה', { size: 0.55 }), s: 'castle+6', lat: 6.2, face: 'back' },
       { model: () => R.still('bale'), s: 'castle+14', lat: 9, face: 'along', turn: 30 },
       { model: () => R.still('bale'), s: 'castle+17', lat: 10.5, face: 'along', turn: 100 },
-      { model: () => R.make('castle'), s: 'end+2', face: 'back', id: 'castle', pad: 34 },
+      { model: () => R.make('castle'), s: 'end-1', face: 'back', id: 'castle', pad: 34 },
     ],
     actors: [
       // the flock in the meadow, its shepherd and his dog (the rest of the flock is still: build())
       ...[[10, -9.5, 40], [15, -12.5, -70], [20, -10.2, 160], [27, -13.8, 20]].map(([ds, lat, face], i) => ({ make: () => R.make('sheep', { seed: i }), s: 'meadow+' + ds, lat, face, hello: true })),
       { make: () => R.make('dog'), s: 'meadow+16', lat: -8.6, face: 'along', hello: true, tick: dogTick, look: false },
-      { make: () => R.make('shepherd'), s: 'meadow+30', lat: -12.5, face: -90, hello: true },
+      { make: () => R.make('shepherd'), s: 'meadow+30', lat: -12.5, face: 'road', hello: true },
       // geese by the village road, a villager on his porch, the hay cart
       ...[[40, -6.6, -60], [41.5, -7.4, -100], [43, -6.2, -40]].map(([ds, lat, face], i) => ({ make: () => R.make('goose', { seed: i }), s: 'village+' + ds, lat, face, hello: true })),
       ...[[40, 6.6, 80], [42, 7.3, 120]].map(([ds, lat, face], i) => ({ make: () => R.make('goose', { seed: i + 3 }), s: 'gate2+' + ds, lat, face, hello: true })),
-      { make: () => R.make('shepherd', { seed: 1 }), s: 'gate2+52', lat: -10, face: -90, hello: true },
+      { make: () => R.make('shepherd', { seed: 1 }), s: 'gate2+52', lat: -10, face: 'road', hello: true },
       { make: () => R.make('haycart'), s: 'village+40', lat: 6.3, face: 'along', hello: true, tick: cartTick, range: 200, back: 60, look: false },
     ],
     beats: {
@@ -158,8 +158,8 @@
     build(kit) {
       KIT = kit;
       // the rest of the flock: still sheep, merged into the ground's mesh
-      [[6, -14], [8, -18], [12, -21], [17, -16.5], [19, -23], [23, -18.5], [25, -25], [29, -20], [32, -15.5], [34, -22]].forEach(([ds, lat], i) => kit.stampAt(R.still('sheep', { seed: i + 5, t: i * 0.7 }), kit.pos('meadow+' + ds), lat, 0, i * 1.7, 1));
-      [[30, -16], [33, -19], [36, -14.5], [70, 18], [73, 21]].forEach(([ds, lat], i) => kit.stampAt(R.still('sheep', { seed: i + 20 }), kit.pos('castle+' + ds), lat, 0, i * 2.3, 1)); // a few on the hillside
+      [[6, -14], [8, -18], [12, -21], [17, -16.5], [19, -23], [23, -18.5], [25, -25], [29, -20], [32, -15.5], [34, -22]].forEach(([ds, lat], i) => kit.stampAt(R.still('sheep', { seed: i + 5, lite: true }), kit.pos('meadow+' + ds), lat, 0, i * 1.7, 1));
+      [[30, -16], [33, -19], [36, -14.5], [70, 18], [73, 21]].forEach(([ds, lat], i) => kit.stampAt(R.still('sheep', { seed: i + 20, lite: true }), kit.pos('castle+' + ds), lat, 0, i * 2.3, 1)); // a few on the hillside
       return { dispose() { KIT = null; } };
     },
     texts: { start: 'רוכבים ברומניה!', arrive: 'הגעת לטירה ברומניה!', row: 'הגעת לטירה ברומניה', arch: 'ברוכה הבאה לטירה!', archBack: 'כל הכבוד!' },

@@ -295,6 +295,68 @@
       s += pa(DU.sparkleD(166, 206, 6), '#fff') + pa(DU.sparkleD(252, 176, 5), '#fff') + pa(DU.starD(344, 150, 7), '#ffd54d') + pa(DU.starD(56, 150, 6), '#ffd54d') + pa(DU.heartD(232, 234, 6), '#ff8fc0');
       return s;
     },
+
+    /* the airport: the green bike lane up to the glass terminal, the control tower, the flags, and a plane taking off */
+    airport(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#7fcbff'], [1, '#e6f6ff']])}${lg(u + 'g', [[0, '#d6f1fb'], [1, '#9fd3ea']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(78, 56, 34, '#fff6c4', 'fill-opacity=".55"') + ci(78, 56, 19, '#fff3a8') + cloud(186, 46, 13, '#fff', 0.85) + cloud(350, 92, 15, '#fff', 0.8);
+      s += pa('M0 186Q110 172 200 180T400 176V300H0Z', '#b6e8a2');
+      // the terminal: glass under a white roof that rises in the middle, a pink canopy over the doors
+      s += re(112, 150, 176, 42, `url(#${u}g)`);
+      for (let x = 112; x <= 288; x += 16) s += ln(`M${x} 150V192`, '#fff', 1.6);
+      s += ln('M112 170H288', '#fff', 1.4) + pa('M104 152Q200 122 296 152L296 146Q200 116 104 146Z', '#fff') + ln('M104 152Q200 122 296 152', '#4fc9c9', 3);
+      s += re(180, 160, 40, 32, '#fff1c4') + re(176, 156, 48, 6, '#ff8fc0', 'rx="2"') + re(176, 161, 48, 2, '#ffd35a');
+      // the control tower
+      s += re(322, 104, 12, 88, '#f7f4ec') + pa('M314 104L342 104L338 90L318 90Z', '#8fd0ea') + re(312, 102, 32, 4, '#fff', 'rx="2"') + re(314, 86, 28, 5, '#fff', 'rx="2"') + ln('M337 86V72', '#ff6b6b', 1.6) + ci(337, 71, 2.2, '#ff5a5a');
+      // the flags of the seven countries
+      const FL = [['#fff', '#d57800'], ['#fff', '#ce1124'], ['#0055a4', '#ef4135'], ['#fff', '#bc002d'], ['#de2910', '#ffde00'], ['#0057b7', '#ffd700'], ['#002b7f', '#ce1126']];
+      FL.forEach(([a, b], i) => { const x = 60 + i * 13; s += ln(`M${x} 196V170`, '#e6eaf0', 1.4) + re(x + 0.7, 170, 10, 7, a) + re(x + 0.7 + (i === 2 || i === 6 ? 6.6 : 0), i === 5 ? 173.5 : 170, i === 2 || i === 6 ? 3.4 : 10, i === 5 ? 3.5 : 7, b, i === 0 || i === 1 || i === 3 ? 'fill-opacity="0"' : ''); if (i === 1) s += re(x + 0.7, 172.5, 10, 2, '#ce1124') + re(x + 4.7, 170, 2, 7, '#ce1124'); if (i === 3) s += ci(x + 5.7, 173.5, 2, '#bc002d'); if (i === 0) s += el(x + 5.7, 173.5, 3, 1.5, '#d57800'); if (i === 6) s += re(x + 4, 170, 3.4, 7, '#fcd116'); if (i === 2) s += re(x + 4, 170, 3.4, 7, '#fff'); });
+      // the road: asphalt with the green bike lane down its middle, white lines, orange trees beside it
+      s += pa('M96 300L186 192H214L304 300Z', '#8a93a3') + pa('M140 300L192 192H208L260 300Z', '#8fd3a4') + ln('M140 300L192 192M260 300L208 192', '#fff', 2.2);
+      s += tree(36, 250, 58, '#5cb86b', '#7ccb6a') + tree(366, 246, 60, '#5cb86b', '#7ccb6a') + tree(80, 214, 34, '#6cc494', '#8fd9b0') + tree(326, 212, 34, '#6cc494', '#8fd9b0');
+      [[30, 212], [46, 224], [18, 228], [360, 206], [378, 222], [350, 222]].forEach(([x, y]) => (s += ci(x, y, 3.4, '#ffa531')));
+      // the plane taking off, its trail behind it
+      s += ln('M86 150L166 124', '#fff', 5, 'stroke-opacity=".7"') + ln('M100 160L172 136', '#fff', 3, 'stroke-opacity=".5"');
+      let p = el(0, 0, 64, 11, '#fff') + pa('M-58 4Q0 16 56 4Q40 12 0 12Q-40 12 -58 4Z', '#ff8fc0') + pa('M58 -3Q70 0 64 4Q60 6 52 5Z', '#3e5a8c');
+      for (let i = 0; i < 9; i++) p += ci(-30 + i * 9, -2, 1.6, '#44558a');
+      p += pa('M-8 4L30 30L40 30L14 2Z', '#f1f4f8') + pa('M-8 -2L22 -22L30 -22L12 -4Z', '#e6ebf2') + pa('M-48 -6L-62 -34L-52 -34L-36 -8Z', '#ff8fc0') + pa(DU.heartD(-52, -24, 4), '#fff') + pa('M-56 2L-74 12L-66 13L-50 6Z', '#f1f4f8');
+      s += `<g transform="translate(226 114) rotate(-16)">${p}</g>`; // (low enough to show on the wide cards of the picker too)
+      // a paper plane and stars to catch
+      s += pa('M232 236L268 226L248 248Z', '#ff8fc0') + pa('M232 236L268 226L246 238Z', '#ffc1dd');
+      s += pa(DU.starD(150, 244, 7), '#ffd54d') + pa(DU.starD(304, 270, 6), '#ffd54d') + pa(DU.sparkleD(118, 120, 5), '#fff') + pa(DU.sparkleD(286, 66, 5), '#fff');
+      return s;
+    },
+
+    /* Romania: a road winding up a green hill to a fairy-tale castle with red roofs, snowy mountains behind, sheep, a haystack */
+    romania(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#86ccff'], [1, '#eef9ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(330, 52, 30, '#fff6c4', 'fill-opacity=".55"') + ci(330, 52, 17, '#fff3a8') + cloud(90, 50, 15, '#fff', 0.9) + cloud(230, 34, 11, '#fff', 0.8);
+      // the mountains, with snow on their tops
+      s += pa('M0 170L56 104L104 150L160 86L214 140L270 92L330 146L376 110L400 130V200H0Z', '#9cb6dc');
+      s += pa('M44 118L56 104L68 118L60 114L52 120Z', '#fff') + pa('M146 102L160 86L176 104L166 98L156 106Z', '#fff') + pa('M256 108L270 92L286 110L276 104L264 112Z', '#fff') + pa('M366 122L376 110L388 122L380 118Z', '#fff');
+      s += pa('M0 196Q100 160 200 176T400 168V300H0Z', '#9fd57f');
+      // spruces on the far slopes
+      const fir = (x, y, k) => pa(`M${x} ${y - 30 * k}L${x + 9 * k} ${y - 14 * k}H${x + 5 * k}L${x + 12 * k} ${y}H${x - 12 * k}L${x - 5 * k} ${y - 14 * k}H${x - 9 * k}Z`, '#3f8f5a') + re(x - 1.5 * k, y, 3 * k, 5 * k, '#8a5d40');
+      [[30, 196, 1], [52, 188, 0.8], [348, 184, 0.9], [370, 192, 1.1], [96, 178, 0.6], [306, 176, 0.6]].forEach(([x, y, k]) => (s += fir(x, y, k)));
+      // the hill and the castle on it
+      s += pa('M70 214Q200 118 330 214Z', '#8fd070');
+      const tw = (x, y, w, h) => re(x, y, w, h, '#fbf3e3') + pa(`M${x - 3} ${y}L${x + w / 2} ${y - w * 1.3}L${x + w + 3} ${y}Z`, '#ea6352') + ci(x + w / 2, y - w * 1.3 - 1, 1.6, '#ffd35a') + re(x + w / 2 - 2, y + h * 0.35, 4, 6, '#5b78a8', 'rx="2"');
+      s += re(150, 132, 100, 30, '#fbf3e3') + pa('M150 132H250L238 118H162Z', '#ea6352') + re(162, 140, 76, 8, '#fff3dc');
+      for (let x = 166; x < 236; x += 12) s += re(x, 142, 5, 5, '#5b78a8', 'rx="1"');
+      s += tw(140, 124, 14, 40) + tw(246, 124, 14, 40) + tw(206, 92, 12, 44) + tw(172, 106, 11, 30);
+      s += pa('M193 162V150A7 7 0 0 1 207 150V162Z', '#a8663f');
+      s += ln('M212 76V64', '#e6eaf0', 1.2) + re(212.6, 64, 3, 5, '#002b7f') + re(215.6, 64, 3, 5, '#fcd116') + re(218.6, 64, 3, 5, '#ce1126');
+      s += ln('M147 108V100', '#e6eaf0', 1) + pa('M147.500 100L156 102.500L147.500 105Z', '#ff8fc0') + ln('M253 108V100', '#e6eaf0', 1) + pa('M253.500 100L262 102.500L253.500 105Z', '#ffd54d');
+      // the road winding up to its gate
+      s += ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#ead9bd', 13) + ln('M216 300C120 272 290 238 196 214C150 202 236 184 200 164', '#f6ecd9', 7);
+      // a haystack with its pole, sheep in the meadow
+      s += ln('M318 208V170', '#8d5b37', 1.6) + pa('M302 214Q300 190 318 174Q336 190 334 214Z', '#f0cd72') + ln('M305 200H331M308 188H328', '#f8e3a6', 2.4);
+      const sheep = (x, y, k, dark) => ci(x, y, 9 * k, '#fff') + ci(x - 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x + 7 * k, y + 1 * k, 7 * k, '#fff') + ci(x - 1 * k, y - 6 * k, 7 * k, '#fff') + ln(`M${x - 6 * k} ${y + 7 * k}V${y + 13 * k}M${x + 5 * k} ${y + 7 * k}V${y + 13 * k}`, '#5d5266', 2.2 * k) + el(x - 12 * k, y - 1 * k, 5 * k, 5.5 * k, dark ? '#5d5266' : '#f6e2d0') + ci(x - 13.5 * k, y - 2 * k, 1.1 * k, dark ? '#fff' : '#3b3560');
+      s += sheep(92, 238, 1.1, false) + sheep(124, 252, 1.25, true) + sheep(64, 262, 1.3, false);
+      s += pa('M268 252Q262 234 276 230Q290 234 284 252Q276 258 268 252Z', '#e8414f') + ln('M266 242H286', '#ffd54d', 3) + ln('M268 248H284', '#fff', 1.6);
+      s += pa(DU.starD(160, 280, 6), '#ffd54d') + pa(DU.sparkleD(300, 244, 5), '#fff') + pa(DU.sparkleD(118, 110, 4), '#fff');
+      return s;
+    },
   };
   /* the picture fills its card and is cropped to its shape ('slice'), so what matters is drawn in the middle */
   PL.card = function (id, cls) {

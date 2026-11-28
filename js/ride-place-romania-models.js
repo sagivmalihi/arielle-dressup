@@ -246,6 +246,19 @@
      When it stands it grazes now and then (its head goes down to the grass). hop() · cheer(on) · walk · mode · turn */
   MAKERS.sheep = function (grp, u, o, rnd, seed) {
     const v = seed % 3, sc = sizeOf(o), W = WOOL[v], F = FACE[v], k = 'sheep' + v;
+    if (o.lite) { // a sheep for a flock seen from the road: the same shape in about 400 triangles, standing still, one mesh
+      const m = mk('sheepLite' + v, () => {
+        const P = [gs(W, 0, 0.64, -0.02, 0.4, 0.34, 0.5, 8, 5)];
+        [[0.22, 0.78, 0.18, 0.22], [-0.22, 0.78, 0.18, 0.22], [0.24, 0.74, -0.22, 0.22], [-0.24, 0.74, -0.22, 0.22], [0, 0.9, 0, 0.24], [0, 0.66, 0.38, 0.22]].forEach(([x, y, z, r]) => P.push(gs(W, x, y, z, r, r * 0.92, r, 6, 4)));
+        P.push(gs(F, 0, 0.84, 0.58, 0.16, 0.18, 0.19, 7, 5), gs(W, 0, 0.99, 0.52, 0.15, 0.1, 0.14, 6, 4), gs(F, 0.2, 0.88, 0.52, 0.12, 0.035, 0.06, 5, 3, 0, -0.35), gs(F, -0.2, 0.88, 0.52, 0.12, 0.035, 0.06, 5, 3, 0, 0.35));
+        P.push(gs(INK, 0.085, 0.875, 0.72, 0.035, 0.045, 0.03, 4, 3), gs(INK, -0.085, 0.875, 0.72, 0.035, 0.045, 0.03, 4, 3));
+        [[0.16, 0.24], [-0.16, 0.24], [0.16, -0.25], [-0.16, -0.25]].forEach(([x, z]) => P.push(gc(0.05, 0.045, 0.46, 4, LEGS[v], x, 0.23, z)));
+        return P;
+      });
+      m.scale.setScalar(sc); grp.add(m);
+      u.r = 0.45 * sc; u.h = 1.08 * sc; u.size = sc;
+      return;
+    }
     const all = new T.Group();
     all.scale.setScalar(sc); grp.add(all);
     const body = part(all, k + 'B', () => {
@@ -833,7 +846,7 @@
   /* =====================================================================================
      make(kind, opts) → THREE.Group      opts.seed picks the variant (colours, a face, a house)
      ---------------------------------------------------------------------------------
-     sheep            hop(), cheer(on), walk(dt, speed), mode('walk' | 'sit') + userData.speed, turn(rad), bump(); opts.size;
+     sheep            hop(), cheer(on), walk(dt, speed), mode('walk' | 'sit') + userData.speed, turn(rad), bump(); opts.size; opts.lite (a still flock sheep);
                       it grazes when it stands (seed 1: a dark face)
      dog              the same + wag(seconds)
      goose            the same + flap(seconds)

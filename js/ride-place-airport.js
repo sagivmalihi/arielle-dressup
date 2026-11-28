@@ -19,9 +19,6 @@
   const L = DU.rideLand, A = DU.rideScene.airport;
   const PI = Math.PI;
   let KIT = null, W = null; // the kit of the world being built, and what this ride's world keeps (made in build())
-  /* a face in degrees from 'along' that turns +z to the road: from her right (TO_R) and from her left (TO_L). (Written out,
-     not face: 'road': in this version of the kit 'road' turns things away from it.) */
-  const TO_R = 90, TO_L = -90;
 
   const icon = '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'
     + '<circle cx="24" cy="24" r="20" fill="#8fd3ff"/>'
@@ -70,13 +67,13 @@
       if (!it.go && it.s - g.s < 26 + g.v * 0.6) it.go = true;
       if (!it.go) return;
       it.lat += it.dir * 2.3 * dt;
-      api.place(it.obj, it.s, it.lat, 0, false, it.dir > 0 ? PI / 2 : -PI / 2);
+      api.place(it.obj, it.s, it.lat, 0, false, it.dir > 0 ? -PI / 2 : PI / 2); // (+π/2: its nose looks to her left)
       if (Math.abs(it.lat) > 6 && Math.sign(it.lat) === it.dir) it.flown = true;
     });
   }
 
   /* treasures and things on the way */
-  const pass = (i) => A.make('boardingpass', { seed: i });
+  const pass = (i) => A.make('boardingpass', { seed: i, halo: false }); // (in rows of four: without a halo each, they cost a draw less)
   const HUM = (api) => { [523, 659, 784, 1047].forEach((f, i) => api.tone(f, { at: i * 0.22, dur: 0.5, type: 'sine', vol: 0.07 })); }; // the "ding-dong" of the airport
 
   L.place('airport', {
@@ -141,26 +138,26 @@
       { model: () => A.make('lights', { n: 38, gap: 10, color: 'blue', chase: false }), s: 'runway+150', lat: 38.7, face: 'along', pad: 0 },
       { model: () => A.make('windsock', { seed: 1 }), s: 'runway+30', lat: 7.6, face: 'along' },
       { model: () => A.make('windsock', { seed: 2 }), s: 'runway+240', lat: 7.6, face: 'along' },
-      { model: () => A.make('radar', { seed: 0 }), s: 'runway+90', lat: -36, face: TO_L },
-      { model: () => A.make('radar', { seed: 1 }), s: 'liftoff+40', lat: -52, face: TO_L },
+      { model: () => A.make('radar', { seed: 0 }), s: 'runway+90', lat: -36, face: 'road' },
+      { model: () => A.make('radar', { seed: 1 }), s: 'liftoff+40', lat: -52, face: 'road' },
       { model: () => A.make('fueltruck'), s: 'runway+160', lat: -10, face: 'along', turn: 15 },
-      { model: () => A.make('hangar', { seed: 1 }), s: 'runway+230', lat: -44, face: TO_L },
-      { model: () => A.make('propplane', { seed: 2 }), s: 'runway+226', lat: -31, face: TO_L, turn: 25 },
+      { model: () => A.make('hangar', { seed: 1 }), s: 'runway+230', lat: -44, face: 'road' },
+      { model: () => A.make('propplane', { seed: 2 }), s: 'runway+226', lat: -31, face: 'road', turn: 25 },
       // the gates: a long low hall, its jet bridges, two planes at them; the control tower across the road
-      { model: () => A.make('concourse', { len: 110, gates: 2 }), s: 'gates+55', lat: 50, face: TO_R },
+      { model: () => A.make('concourse', { len: 110, gates: 2 }), s: 'gates+55', lat: 50, face: 'road' },
       { model: () => A.still('airliner', { seed: 3 }), s: 'gates+32', lat: 25, face: 180 },
-      { model: () => A.make('jetbridge', { len: 13.5, turn: 0 }), s: 'gates+24', lat: 41, face: TO_R },
-      { model: () => A.make('jetbridge', { len: 13.5, turn: 0 }), s: 'gates+76', lat: 41, face: TO_R },
+      { model: () => A.make('jetbridge', { len: 13.5, turn: 0 }), s: 'gates+24', lat: 41, face: 'road' },
+      { model: () => A.make('jetbridge', { len: 13.5, turn: 0 }), s: 'gates+76', lat: 41, face: 'road' },
       { model: () => A.make('fence', { len: 110 }), s: 'gates+55', lat: 7, face: 'along' },
-      { model: () => A.make('tower'), s: 'gates+60', lat: -42, face: TO_L },
+      { model: () => A.make('tower'), s: 'gates+60', lat: -42, face: 'road' },
       // the plaza: the flags of the seven countries, the terminal with its doors, the bike rack
-      { model: () => A.make('flags', { gap: 3.4 }), s: 'plaza-22', lat: -9, face: TO_L },
+      { model: () => A.make('flags', { gap: 3.4 }), s: 'plaza-22', lat: -9, face: 'road' },
       { model: () => A.make('terminal', { w: 60, d: 16 }), s: 'end+26', face: 'back', id: 'terminal', pad: 30 },
       { model: () => A.make('bikerack'), s: 'end+11', lat: 7.5, face: 'back' },
     ],
     actors: [
       { make: () => A.make('airliner', { seed: 0 }), s: 'runway+22', lat: 24, face: 'along', range: 420, back: 260, hello: true, tick: racerTick, look: false, id: 'racer' },
-      { make: () => A.make('crew', { role: 'marshal', seed: 1 }), s: 'runway+16', lat: 11.5, face: TO_R, hello: true, id: 'marshal' },
+      { make: () => A.make('crew', { role: 'marshal', seed: 1 }), s: 'runway+16', lat: 11.5, face: 'road', hello: true, id: 'marshal' },
       { make: () => A.make('airliner', { seed: 4 }), s: 'gates+84', lat: 25, face: 180, range: 220, hello: true, look: false, id: 'gatePlane' },
       { make: () => A.make('baggagetrain', { seed: 2, n: 3 }), s: 'gates+40', lat: 14, face: 'along', hello: true, tick: trainTick, id: 'train' },
       { make: () => A.make('crew', { role: 'pilot', seed: 2 }), s: 'end+12', lat: -4.2, face: 'back', hello: true },
