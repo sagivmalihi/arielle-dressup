@@ -529,9 +529,9 @@
       parts.push(...leaves);
       // cherries in pairs on the outside of the crown, all round it and more on its lower half, so many show from the road
       const where = surface(leaves);
-      for (let i = 0; i < 26; i++) {
-        const a = (i / 26) * TAU * 3 + q() * 0.6, e = 0.7 + q() * 1.5, p = where([0, 3.05, 0], a, e, 0.06);
-        parts.push(gs(CHERRY, p[0], p[1], p[2], 0.1, 0.1, 0.1, 5, 4), gs(CHERRY_D, p[0] + 0.13, p[1] - 0.06, p[2] + 0.05, 0.095, 0.095, 0.095, 5, 4), tube('#5a8a3a', [p[0] + 0.06, p[1] + 0.16, p[2] + 0.02], [p[0], p[1] + 0.06, p[2]], 0.012, 0.012, 3));
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * TAU * 3 + q() * 0.6, e = 0.7 + q() * 1.5, p = where([0, 3.05, 0], a, e, 0.06);
+        parts.push(gs(CHERRY, p[0], p[1], p[2], 0.105, 0.1, 0.105, 5, 3), gs(CHERRY_D, p[0] + 0.13, p[1] - 0.06, p[2] + 0.05, 0.1, 0.095, 0.1, 5, 3), tube('#5a8a3a', [p[0] + 0.06, p[1] + 0.16, p[2] + 0.02], [p[0], p[1] + 0.06, p[2]], 0.012, 0.012, 3));
       }
       return parts;
     });
