@@ -155,6 +155,8 @@
         }
         flush();
       });
+      // she rides through both towers of the bridge: each sings and gives two stars
+      [-27.5, 27.5].forEach((dz) => kit.gates.push({ s: pos('span') + 72 + dz, obj: null, stars: 2 }));
       // the sentry boxes and the poles of the flags stand still: stamped into the mesh of the way (no draws of their own)
       const box = E.still('sentrybox'), pole = E.still('flag', { h: 7 });
       [['guards+10', -8.6], ['guards+10', 8.6], ['guards+70', -8.6], ['guards+70', 8.6]].forEach(([at, lat]) => kit.stampAt(box, pos(at), lat, 0, lat > 0 ? PI / 2 : -PI / 2));

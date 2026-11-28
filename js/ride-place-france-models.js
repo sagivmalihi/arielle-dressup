@@ -970,6 +970,7 @@
      cafe        a table with two chairs, cups and a croissant          platane  a plane tree (opts.h)
      topiary     opts.shape 'cone' · 'ball' · 'box' (opts.len), opts.pot     lamp (seed % 2: two lanterns) · bridgelamp
      croissant · baguette · macaron     treasures: collect(), reset(), userData.gone / .value (3); opts.y, opts.halo, opts.shadow
+     (hello() on the painter, the pigeons, the poodle and the carousel is what the land kit calls when she rings nearby)
      painter     at an easel (three paintings, by seed); paints by itself; wave(secs)
      pigeons     a little flock (opts.n, opts.radius); fly() → up, round and back (userData.flying())
      poodle      mode('walk' | 'sit') + userData.speed, or walk(dt, speed); turn(rad), bark(secs), cheer(on), bump(); opts.size (1.2)

@@ -1127,6 +1127,7 @@
      ---------------------------------------------------------------------------------
      terrace     opts.n (houses, 5.6 m each), opts.floors (3), opts.d (8), opts.style 'brick' | 'pastel', opts.shop (which
                  house is the tea room, −1: none); userData.w / .d. Its front (doors) looks along +Z, centred on x
+     (hello() on the phone box, the guard and the corgi is what the land kit calls when she rings her bell nearby)
      phonebox    ring() (it shakes: somebody is calling)            postbox · lamp (two baskets of flowers)
      bus · cab   drive(dt, speed) turns the wheels; userData.len / .wid
      umbrella · teacup     treasures: collect(), reset(), userData.gone / .value (3); opts.y, opts.halo, opts.shadow
