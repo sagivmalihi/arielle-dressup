@@ -17,7 +17,10 @@
      DU.rideScene.ukraine.still(kind, opts) → one BufferGeometry of the model standing still, in its own coordinates
                                               (for crowds: merge it into the scenery or draw it instanced with K.vmat())
      DU.rideScene.ukraine.lite(kind)        → { geometry, material, tick(t) }: a flower of a few triangles, made to be
-                                              drawn by the thousand with THREE.InstancedMesh (a field of sunflowers) */
+                                              drawn by the thousand with THREE.InstancedMesh (a field of sunflowers);
+                                              kinds: sunflower (32 triangles) · sunflowerFar (9) · wheat (11) · poppy (8) ·
+                                              cornflower (14). Their normals all point up: a field is lit like the ground.
+     DU.rideScene.ukraine.liteGeo(kind)     → the geometry alone (for the kit's scatter, on its own material) */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -312,11 +315,17 @@
     shadow(grp, 0.42 * sc, 0.42 * sc, 0.18);
     u.r = 0.35 * sc; u.h = (H + 0.45) * sc; u.size = sc;
     const ph = seed * 1.9;
-    let yaw = 0, want = 0, hop = 0;
+    let yaw = 0, want = 0, hop = 0, followT = 0;
+    const seen = new T.Vector3();
     u.turn = function (rad) { if (Math.abs((rad || 0) - want) > 0.3 && hop <= 0) hop = 0.5; want = rad || 0; };
     u.face = function (x, z) { grp.updateWorldMatrix(true, false); P3.set(x, 0, z); grp.worldToLocal(P3); u.turn(clamp(Math.atan2(P3.x, P3.z), -2.5, 2.5)); };
-    u.rest = function () { want = 0; };
+    u.rest = function () { want = 0; followT = 0; };
+    /* look(x, y, z): where she is (the kit's actors are told every frame); hello(): she rang, so it turns to her and
+       follows her with its face for a few seconds, then turns back */
+    u.look = function (x, y, z) { if (x !== undefined) seen.set(x, y, z); };
+    u.hello = function () { followT = 5 + (seed % 3); };
     u.update = function (dt, t) {
+      if (followT > 0) { followT -= dt; u.face(seen.x, seen.z); if (followT <= 0) want = 0; }
       yaw = damp(yaw, want, 5, dt);
       plant.rotation.set(Math.sin(t * 0.8 + ph * 2) * 0.025, yaw, Math.sin(t * 1.1 + ph) * 0.035);
       if (hop > 0) { hop -= dt; const k = Math.sin(clamp(1 - hop / 0.5, 0, 1) * PI); plant.scale.set(sc * (1 - 0.05 * k), sc * (1 + 0.09 * k), sc * (1 - 0.05 * k)); } // a happy little stretch as it turns
@@ -352,8 +361,19 @@
   LITE.cornflower = function () { // 14 triangles: a blue cornflower, 0.55 m
     return xf([star(['#5a8dff', '#7fa8ff'], 0, 0, 0, 0.13, 0.06, 6)], 0, 0.55, 0.02, -0.5).concat([flat('#6dbb63', [-0.012, 0, 0], [0.012, 0, 0], [0, 0.55, 0]), flat('#6dbb63', [0, 0.18, 0], [-0.12, 0.3, 0.03], [-0.02, 0.3, 0])]);
   };
-  /* the wind in a field: every flower leans a little, each in its own time (the lean grows with the height).
-     A field glows a little by itself, so flowers that turn their faces away from the sun still look sunny. */
+  /* the geometry of a lite flower. Every normal points up, so a flower is lit like the ground under it whichever way
+     it faces: a field whose faces turn away from the sun still looks golden, on any vertex-coloured Lambert material
+     (the kit's scatter draws it on its own). */
+  U.liteGeo = function (kind) {
+    ready();
+    if (!LITE[kind]) { console.warn('rideScene.ukraine: no lite', kind); return null; }
+    return geo('lite' + kind, () => {
+      const g = K.merge(LITE[kind]()), n = g.attributes.normal;
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+      return g;
+    });
+  };
+  /* the wind in a field: every flower leans a little, each in its own time (the lean grows with the height) */
   const wind = { value: 0 };
   function liteMat() {
     if (MAT.lite) return MAT.lite;
@@ -362,15 +382,15 @@
       sh.uniforms.uWind = wind;
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float uWind;\nvoid main() {')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  transformed.x += sin(uWind * 1.7 + instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23) * 0.035 * position.y * position.y;\n#endif');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.28;');
     };
     m.customProgramCacheKey = () => 'ukraineLite';
     return m;
   }
+  /* → { geometry, material, tick(t) }: the flower with a material of its own that is seen from both sides and sways
+     (tick(t) every frame moves the wind) */
   U.lite = function (kind) {
-    ready();
-    if (!LITE[kind]) { console.warn('rideScene.ukraine: no lite', kind); return null; }
-    return { geometry: geo('lite' + kind, () => K.merge(LITE[kind]())), material: liteMat(), tick: (t) => { wind.value = t; } };
+    const g = U.liteGeo(kind);
+    return g && { geometry: g, material: liteMat(), tick: (t) => { wind.value = t; } };
   };
   U.LITE = Object.keys(LITE);
 
@@ -672,6 +692,7 @@
     u.r = 0.36 * sc; u.h = 1.62 * sc;
     let clapT = 0, len = 0, k = 0;
     u.clap = function (secs) { len = secs || 1.7; clapT = len + 0.3; u.clapping = true; };
+    u.hello = function () { u.clap(); }; // she rang her bell: it answers (the kit's actors call hello())
     u.update = function (dt, t) {
       const inf = m.morphTargetInfluences;
       if (clapT > 0) { clapT -= dt; if (clapT <= 0) u.clapping = false; }
@@ -711,6 +732,7 @@
     u.r = 0.95; u.h = top + (nS ? 1.62 : 0.45); u.top = top; u.storks = storks;
     const wait = [];
     u.clap = function (secs) { storks.forEach((s, i) => wait.push({ s, t: i * 0.35, secs })); };
+    if (nS) u.hello = function () { u.clap(); };
     u.update = function (dt, t) {
       for (let i = wait.length - 1; i >= 0; i--) { wait[i].t -= dt; if (wait[i].t <= 0) { wait[i].s.userData.clap(wait[i].secs); wait.splice(i, 1); } }
       for (let i = 0; i < storks.length; i++) storks[i].userData.update(dt, t);
@@ -770,6 +792,7 @@
     let md = 'sit', honkT = 0, kH = 0, amp = 0, wp = ph;
     u.mode = function (mm) { md = mm === 'walk' ? 'walk' : 'sit'; };
     u.honk = function (secs) { honkT = secs || 0.9; };
+    u.hello = function () { u.honk(1.0); };
     u.turn = function (rad) { all.rotation.y = rad; };
     u.bump = function () { u.bumped = true; u.honk(0.8); };
     u.mode(o.mode);
@@ -1141,8 +1164,7 @@
         parts.push(gcyl('#e9edf2', sd * A, H + 1.6, 0, 0.03, 0.03, 1.5, 5), ...flat2(FLAG_B, [sd * A, H + 2.3, 0], [sd * A + 1.0, H + 2.24, 0.08], [sd * A + 1.0, H + 1.94, 0.1], [sd * A, H + 2.0, 0]), ...flat2(FLAG_Y, [sd * A, H + 2.0, 0], [sd * A + 1.0, H + 1.94, 0.1], [sd * A + 1.0, H + 1.64, 0.06], [sd * A, H + 1.7, 0]));
       });
       parts.push(gb(WHITE, 0, H + 0.45, 0, Wd + 1.6, 1.1, 0.5), gb(FLAG_B, 0, H + 1.03, 0, Wd + 1.9, 0.1, 0.62), gb(FLAG_Y, 0, H - 0.12, 0, Wd + 1.6, 0.08, 0.54));
-      // a tiny plane over the middle of the beam
-      parts.push(...xf([gs(WHITE, 0, 0, 0, 0.2, 0.2, 0.7, 8, 5), gb(FLAG_B, 0, 0.02, 0.1, 1.7, 0.05, 0.36), gb(FLAG_Y, 0, 0.2, -0.55, 0.05, 0.36, 0.26), gb(FLAG_B, 0, 0.04, -0.55, 0.66, 0.04, 0.2), gs('#ff6b6b', 0, 0, 0.7, 0.07, 0.07, 0.08, 5, 3)], 0, H + 1.5, 0, -0.15, PI / 2, 0, 0.9));
+      parts.push(gcyl(WHITE, 0, H + 1.12, 0, 0.05, 0.07, 0.3, 5));
       // the hut of the airfield, behind the left post; the trolley with her suitcases
       parts.push(gb(WALL, -A - 4.4, 1.5, -2.6, 4.6, 3.0, 3.6), frustum(FLAG_B, 3.0, 3.9, 5.2, 4.2, 4.2, 0.4, -A - 4.4, -2.6), gb(GLASS, -A - 5.2, 1.8, -0.78, 1.4, 1.0, 0.06), gb(FLAG_Y, -A - 3.2, 1.1, -0.78, 0.95, 2.0, 0.06), gb(WHITE, -A - 5.2, 1.8, -0.76, 0.06, 1.0, 0.06));
       parts.push(gb('#b9c2cc', A + 2.2, 0.36, 1.2, 1.5, 0.08, 0.9), ...[[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.35], [0.6, 0.35]].map(([x, z]) => gcyl('#3c3f4a', A + 2.2 + x, 0.14, 1.2 + z, 0.14, 0.14, 0.08, 8, 0, 0, PI / 2)), tube('#b9c2cc', [A + 2.95, 0.4, 1.2], [A + 3.2, 1.1, 1.2], 0.03, 0.03, 4),
@@ -1166,15 +1188,29 @@
     solid(grp, 'sockPole', () => [gcyl('#e9edf2', -A - 9.5, 2.5, 2.0, 0.05, 0.07, 5.0, 6), K.g(new T.TorusGeometry(0.3, 0.025, 4, 10), '#e9edf2', -A - 9.5, 5.0, 2.05)]);
     shadow(grp, 0.7, 0.7, 0.2).position.x = -A;
     shadow(grp, 0.7, 0.7, 0.2).position.x = A;
+    // a tiny plane on a stick over the middle of the beam: it loops the loop as she rides through
+    const loop = new T.Group(), tiny = new T.Mesh(geo('tinyPlane', () => K.merge(xf([gs(WHITE, 0, 0, 0, 0.2, 0.2, 0.7, 8, 5), gb(FLAG_B, 0, 0.02, 0.1, 1.7, 0.05, 0.36), gb(FLAG_Y, 0, 0.2, -0.55, 0.05, 0.36, 0.26), gb(FLAG_B, 0, 0.04, -0.55, 0.66, 0.04, 0.2), gs('#ff6b6b', 0, 0, 0.7, 0.07, 0.07, 0.08, 5, 3)], 0, 0, 0, -0.15, PI / 2, 0, 0.9))), K.vmat());
+    loop.position.set(0, H + 1.5, 0); loop.add(tiny); grp.add(loop);
     u.r = Wd / 2; u.h = H + 2.4; u.inner = Wd; u.clear = H - 0.2;
-    u.update = function (dt, t) { sock.rotation.y = 0.5 + Math.sin(t * 0.7) * 0.3; sock.rotation.x = 0.16 + Math.sin(t * 2.3) * 0.06; };
+    let pt = -1;
+    /* pass(): she rode through (the kit calls it on a gate) */
+    u.pass = function () { if (pt < 0) pt = 0; u.passed = true; };
+    u.update = function (dt, t) {
+      sock.rotation.y = 0.5 + Math.sin(t * 0.7) * 0.3; sock.rotation.x = 0.16 + Math.sin(t * 2.3) * 0.06;
+      if (pt < 0) return;
+      pt += dt;
+      const k = Math.min(1, pt / 1.4), a = TAU * (1 - (1 - k) * (1 - k)); // round a circle of 0.9 m over the beam, nose first
+      tiny.position.set(Math.sin(a) * 0.9, (1 - Math.cos(a)) * 0.9, 0); tiny.rotation.z = a;
+      if (k >= 1) { pt = -1; tiny.position.set(0, 0, 0); tiny.rotation.z = 0; }
+    };
     u.update(0, 0);
   };
 
   /* =====================================================================================
      make(kind, opts) → THREE.Group      opts.seed picks the variant; opts.size: 's' | 'm' | 'l' | 'xl' | a number
      ---------------------------------------------------------------------------------
-     sunflower            face(x, z), turn(rad), rest(); opts.face (false = no smile). The field itself: lite('sunflower')
+     sunflower            face(x, z), turn(rad), rest(), look(x, y, z) + hello() (it follows her a few seconds);
+                          opts.face (false = no smile). The field itself: lite('sunflower')
      wreath               the treasure: collect() → userData.gone, reset(); opts.y; userData.value (5)
      stork                opts.mode 'stand' | 'fly' (opts.y, userData.flap); clap(secs), userData.clapping; opts.oneLeg
      storknest            opts.h, opts.pole (false: for a roof), opts.storks 0…2, opts.chicks; clap(secs); userData.storks, .top
@@ -1191,7 +1227,9 @@
      rowboat              rocks on the water                         windmill   userData.spin
      flowerarch           opts.width, opts.height, opts.text, opts.backText; userData.inner, .clear
      table                the table with the round bread
-     flag                 opts.h, opts.w                              airgate   opts.text, opts.width, opts.plane
+     flag                 opts.h, opts.w                              airgate   opts.text, opts.width, opts.plane; pass()
+     hello()              stork · storknest (clap) · goose (honk) · sunflower (turns to her): what the kit's actors call
+                          when she rings
      ===================================================================================== */
   U.make = function (kind, opts) {
     ready();

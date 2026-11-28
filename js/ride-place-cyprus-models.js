@@ -386,6 +386,7 @@
     };
     /* meow(): it lifts its head, opens its eyes and its mouth (the sound is the game's); a dozing cat then watches for a while */
     u.meow = function (secs) { meowT = secs || 0.7; awakeT = 4 + (seed % 3); };
+    u.hello = function () { u.meow(0.9); }; // she rang her bell: it answers (the kit's actors call hello())
     /* turn(rad): it faces that way inside its own group */
     u.turn = function (rad) { turnY = rad; all.rotation.y = rad; };
     u.bump = function () { u.bumped = true; u.meow(0.5); };
@@ -460,6 +461,7 @@
     let k = tall ? 0 : 1, liftT = 0;
     /* lift(secs): its head comes up for a while (userData.lifted while it is up) */
     u.lift = function (secs) { liftT = secs || 3.2 + (seed % 4) * 0.5; };
+    u.hello = function () { u.lift(); };
     u.update = function (dt, t) {
       liftT = Math.max(0, liftT - dt);
       u.lifted = liftT > 0;
@@ -646,6 +648,7 @@
     let looking = false, yaw = 0, pitch = 0, brayT = 0, brayK = 0;
     u.look = function (x, y, z) { looking = x !== undefined; if (looking) lookAt.set(x, y, z); };
     u.bray = function (secs) { brayT = secs || 1.5; };
+    u.hello = function () { u.bray(1.4); };
     u.update = function (dt, t) {
       brayT = Math.max(0, brayT - dt);
       brayK = damp(brayK, brayT > 0 ? 1 : 0, 9, dt);
@@ -1211,9 +1214,7 @@
       const parts = [];
       [-1, 1].forEach((s) => parts.push(gb(WALL, s * A, HB / 2, 0, 0.6, HB, 0.6), gb(SEA_BLUE, s * A, 0.35, 0, 0.72, 0.7, 0.72), gb(SEA_BLUE, s * A, HB - 0.2, 0, 0.66, 0.16, 0.66)));
       parts.push(gb(WALL, 0, HB + 0.5, 0, A * 2 + 1.4, 1.0, 0.7), gb(SEA_BLUE, 0, HB + 0.06, 0, A * 2 + 1.5, 0.12, 0.78), gb(SEA_BLUE, 0, HB + 1.03, 0, A * 2 + 1.5, 0.1, 0.78));
-      // a round plate with a little plane on it, on top of the beam
-      parts.push(K.g(new T.CylinderGeometry(0.95, 0.95, 0.12, 16), '#5aa9ff', 0, HB + 2.0, 0, PI / 2), K.g(new T.CylinderGeometry(1.05, 1.05, 0.08, 16), WHITE, 0, HB + 2.0, 0, PI / 2));
-      [1, -1].forEach((s) => parts.push(...xf([gs(WHITE, 0, 0, 0, 0.62, 0.13, 0.05, 8, 4), gb(WHITE, -0.05, 0, 0, 0.26, 1.05, 0.04, 0, 0, 0.25), gb(WHITE, -0.5, 0.02, 0, 0.14, 0.42, 0.04, 0, 0, 0.25)], 0, HB + 2.0, s * 0.08, 0, s > 0 ? 0 : PI, 0.5)));
+      parts.push(gcyl(WALL, 0, HB + 1.12, 0, 0.12, 0.16, 0.3, 6));
       // the windsock on its pole, to the left; suitcases on a trolley, to the right
       parts.push(gcyl('#e9edf2', -A - 2.4, 2.6, 0.4, 0.05, 0.07, 5.2, 6), gcyl('#c9ced6', -A - 2.4, 0.1, 0.4, 0.2, 0.26, 0.2, 8));
       const TX = A + 1.9;
@@ -1233,8 +1234,21 @@
       if (b.userData.w > A * 2 - 0.4) b.scale.setScalar((A * 2 - 0.4) / b.userData.w);
       b.position.set(0, HB + 0.53, 0.37); grp.add(b);
     }
+    // a round plate with a little plane on it, on top of the beam: it spins round once as she rides through
+    const plate = new T.Mesh(geo('airplate', () => {
+      const parts = [K.g(new T.CylinderGeometry(0.95, 0.95, 0.12, 16), '#5aa9ff', 0, 0, 0, PI / 2), K.g(new T.CylinderGeometry(1.05, 1.05, 0.08, 16), WHITE, 0, 0, 0, PI / 2)];
+      [1, -1].forEach((s) => parts.push(...xf([gs(WHITE, 0, 0, 0, 0.62, 0.13, 0.05, 8, 4), gb(WHITE, -0.05, 0, 0, 0.26, 1.05, 0.04, 0, 0, 0.25), gb(WHITE, -0.5, 0.02, 0, 0.14, 0.42, 0.04, 0, 0, 0.25)], 0, 0, s * 0.08, 0, s > 0 ? 0 : PI, 0.5)));
+      return K.merge(parts);
+    }), K.vmat());
+    plate.position.set(0, HB + 2.0, 0); grp.add(plate);
     u.r = A + 0.6; u.h = HB + 6; u.inner = A * 2 - 0.6; u.clear = HB;
-    u.update = function (dt, t) { sock.rotation.y = Math.sin(t * 0.7) * 0.25 + 0.3; sock.rotation.z = -0.12 + Math.sin(t * 2.3) * 0.06; flag.userData.update(dt, t); };
+    let pt = -1;
+    /* pass(): she rode through (the kit calls it on a gate) */
+    u.pass = function () { if (pt < 0) pt = 0; u.passed = true; };
+    u.update = function (dt, t) {
+      sock.rotation.y = Math.sin(t * 0.7) * 0.25 + 0.3; sock.rotation.z = -0.12 + Math.sin(t * 2.3) * 0.06; flag.userData.update(dt, t);
+      if (pt >= 0) { pt += dt; const k = Math.min(1, pt / 1.2); plate.rotation.y = TAU * (1 - (1 - k) * (1 - k)); if (k >= 1) { pt = -1; plate.rotation.y = 0; } }
+    };
   };
 
   /* =====================================================================================
@@ -1256,7 +1270,8 @@
      umbrella            opts.beds 0…2, opts.straw, opts.color          sandcastle · lifeguard · shells (userData.lie)
      boardwalk           opts.len, opts.w, opts.deck, opts.rail 'both' | 'left' | 'right' | 'none', opts.last
      icecream            the stand and its seller: wave(secs), cheer(on); its counter looks along +Z
-     airgate             opts.text; userData.inner (the way through), .clear (the height under the beam)
+     airgate             opts.text; pass() (its plate spins round); userData.inner (the way through), .clear (under the beam)
+     hello()             cat (meows) · flamingo (lifts its head) · donkey (brays): what the kit's actors call when she rings
      ===================================================================================== */
   C.make = function (kind, opts) {
     ready();
