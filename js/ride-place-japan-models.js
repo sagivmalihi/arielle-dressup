@@ -38,7 +38,7 @@
   const BAMBOO = [['#8fd06c', '#79bf5c', '#b9e68a'], ['#9ed67a', '#86c768', '#c6ec98'], ['#7fc56a', '#6bb45c', '#a9de84']];
   const BLOSSOM = [['#ffc2dc', '#ffd9ea', '#ffadcf'], ['#ffd0e4', '#ffe8f2', '#ffbad6'], ['#ffb6d4', '#ffd0e3', '#ff9fc6']];
   const BARK = '#7d5d52', BARK_D = '#664a42';
-  const PAPERS = [['#ff9fcb', '#ffd0e6'], ['#7fd6e6', '#c8f2f8'], ['#ffd35a', '#fff0b0'], ['#b79cff', '#e0d4ff'], ['#ff8a7a', '#ffd0c6'], ['#8fe0a0', '#d2f5d8']];
+  const PAPERS = [['#ff5f8f', '#ffc0d6'], ['#3fa9f5', '#a8dcff'], ['#ffc21a', '#fff0a0'], ['#9a6cff', '#d8c8ff'], ['#ff6a4a', '#ffc4b4'], ['#2fc27a', '#b8f0cf']]; // origami paper is bright
 
   const MAKERS = {};
 
@@ -70,15 +70,17 @@
     }
     return K.merge(parts);
   }
+  /* opts.inner: how far apart its pillars stand (7 m; give the width of the road and a little, and the gate
+     stands over the whole road: only its width changes) */
   MAKERS.torii = function (grp, u, o, rnd, seed) {
-    const v = seed % 3, sc = sizeOf(o), grand = !!o.grand;
+    const v = seed % 3, sc = sizeOf(o), grand = !!o.grand, sx = o.inner ? o.inner / (7 * sc) : 1;
     const m = new T.Mesh(geo('torii' + v + (grand ? 'g' : ''), () => toriiGeo(v, grand)), K.vmat());
-    m.scale.setScalar(sc); grp.add(m);
-    u.r = 3.5 * sc; u.h = 6.3 * sc; u.inner = 7 * sc; u.clear = 4.5 * sc; u.gate = true; u.size = sc;
+    m.scale.set(sc * sx, sc, sc); grp.add(m);
+    u.r = 3.5 * sc * sx; u.h = 6.3 * sc; u.inner = 7 * sc * sx; u.clear = 4.5 * sc; u.gate = true; u.size = sc;
     if (!grand) return;
     // the big gate rings as she rides through it: a flash of gold over its plate
     const glow = X.halo('#fff3b0', 1, 0.85);
-    glow.position.set(0, 5.08 * sc, 0); glow.visible = false; grp.add(glow);
+    glow.position.set(0, 5.08 * sc, 0.3); glow.visible = false; grp.add(glow);
     let pt = -1;
     u.pass = function () { pt = 0; glow.visible = true; };
     u.update = function (dt) {
@@ -192,7 +194,7 @@
     const S = soup(), A = c[0], B = c[1], D = tint(c[0], '#8a5aa8', 0.2);
     const nose = [0, 0.02, 0.17], rear = [0, 0.02, -0.17], keel = [0, -0.14, 0], head = [0, 0.42, 0.38], beak = [0, 0.3, 0.54], tail = [0, 0.48, -0.42];
     [-1, 1].forEach((s) => {
-      const hip = [s * 0.1, 0.06, 0], tip = [s * 0.68, 0.24, -0.05];
+      const hip = [s * 0.1, 0.06, 0], tip = [s * 0.66, 0.4, -0.05]; // (the wings rise in a V, so they show from the front too)
       S.tri(nose, keel, hip, s > 0 ? A : D, 2).tri(rear, keel, hip, s > 0 ? D : A, 2);   // the body: a folded diamond
       S.tri(nose, hip, tip, B, 2).tri(rear, hip, tip, s > 0 ? A : D, 2);                  // a wing, with its fold
       S.tri(nose, [s * 0.055, -0.02, 0.1], head, s > 0 ? A : D, 2);                        // the neck
@@ -201,12 +203,12 @@
     S.tri(head, [0, 0.35, 0.37], beak, B, 2);
     return S.geo();
   }
-  /* an origami crane, its wings 1.2 m across (paper is thin: a big one reads from the bike): it floats and turns
-     like a star. collect() / reset(); userData.gone */
+  /* an origami crane of bright paper, its wings 1.6 m across (paper is thin: a big one reads from the bike): it
+     floats and turns like a star. collect() / reset(); userData.gone */
   MAKERS.crane = function (grp, u, o, rnd, seed) {
-    const v = seed % PAPERS.length, m = new T.Mesh(geo('crane' + v, () => craneGeo(PAPERS[v])), glowMat('fold' + v, PAPERS[v][0], 0.22));
-    m.scale.setScalar(0.9);
-    treasure(grp, u, o, m, '#fff0f8', 0.66, seed, 1.5);
+    const v = seed % PAPERS.length, m = new T.Mesh(geo('crane' + v, () => craneGeo(PAPERS[v])), glowMat('fold' + v, PAPERS[v][0], 0.4));
+    m.scale.setScalar(1.25);
+    treasure(grp, u, o, m, '#ffd0e8', 0.8, seed, 1.5);
     u.value = 3;
     u.tick = function (dt, t) { m.rotation.z = Math.sin(t * 2.3 + seed) * 0.16; m.rotation.x = Math.sin(t * 1.7 + seed) * 0.1; }; // it rocks on the air
   };
@@ -216,8 +218,8 @@
       gs('#ffb3cf', 0, 0.26, 0, 0.135, 0.13, 0.135, 10, 7), gs('#fffaf0', 0, 0.01, 0, 0.135, 0.13, 0.135, 10, 7), gs('#b9e08a', 0, -0.24, 0, 0.135, 0.13, 0.135, 10, 7),
       gcyl('#e6c58a', 0, -0.1, 0, 0.016, 0.016, 0.98, 4),
       ...[0.26, 0.01, -0.24].map((y) => gs(WHITE, 0.05, y + 0.06, 0.1, 0.035, 0.04, 0.025, 5, 3)),
-    ]).rotateZ(0.5)), glowMat('sweet', '#ff9a8a', 0.16));
-    treasure(grp, u, o, m, '#fff3d6', 0.62, seed, 2.2);
+    ]).rotateZ(0.5).scale(1.3, 1.3, 1.3)), glowMat('sweet', '#ff9a8a', 0.24)); // (bigger than life: pastel on a pale path must still be seen)
+    treasure(grp, u, o, m, '#ffe0b8', 0.74, seed, 2.2);
     u.value = 3;
   };
   const petal = (col, x, y, z, ry, rz, s) => K.g(new T.OctahedronGeometry(1), col, x, y, z, 0, ry, rz, 0.1 * s, 0.014 * s, 0.065 * s, true);
