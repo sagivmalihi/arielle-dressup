@@ -44,19 +44,57 @@
    27 m makes her slow down by herself (DU.rideLand.stats(data).slowBends); keep the first 60 m after `home` straight and
    level, and the last 40 m level (the arch and her friends stand there).
 
+   LAND (per stretch, or spec.land for all; between two stretches it blends over 50 m):
+     { ground: [c1, c2] (two greens in patches), verge (the colour beside the road), earth (steep slopes), sand (at the
+       water's edge), bed (under water), slope (rise per metre beyond the verge: + up, − falling away), reach (60: metres
+       over which the slope goes on, then it levels), roll (metres of rolling hills), bank (1.6: the flat verge beyond the
+       road's edge), width (140: how far the land reaches; beyond it the far ground of `base`),
+       left: { slope, roll, reach, width }, right: { … } (one side otherwise: e.g. the sea only on her left) }
+   ROADS (DU.rideLand.ROAD): asphalt { col, col2, lane (the bike lane's colour, false: none), line, kerb, dash: false } ·
+     dirt { col, col2, rut, fringe, pebbles } · boardwalk { col, col2, beam, rail, h (0.5 above the ground), rails } ·
+     cobbles { col, col2, col3, kerb } · wall { col, col2, side, top, parapet (1.05 m), merlon, deep, drop (3.5: the ground
+     beside it lies that much lower) } · bridge { style: 'wood' | 'stone', col, col2, beam, rail, side, top, h, rails }.
+     rails: false = the deck without the kit's railing (a place puts its own bridge model round it).
+   WATER: { kind: 'stream' | 'river' (any name but 'pond' is a line), pts: [[where, lat] or [where, lat, level], …] (a
+     smooth line through them), w (5: width), depth (1), bank (3.2: the sloping bank), drop (1.3: the level below the road
+     at each point, when not given), flow (0.5; 0: still), color, edge (colour at the banks) } ·
+     { kind: 'pond', s, lat, r (8), rx, rz, turn (degrees), y (level) or drop (0.7), depth (1.1), bank (3), color, edge }.
+     The sea: base: { water: true, y: −9, color } — land below y is under it (slope the land down to it), with sand.
+   BACKDROPS: { kind: 'mountains' | 'peak' (one) | 'hills' | 'trees' (a tree line) | 'city' (a skyline), dir (degrees
+     from straight ahead, the general way from start to end: + to her right, 180 behind), span (120: degrees wide),
+     h (metres high, at dist), dist (1500), color, snow (a colour for the caps), snowAt (0.62 of h), haze (0.3: how much
+     of the fog's colour is mixed in), n (7: peaks of a range), y (its foot; default base.y), s: [from, to] (shown only
+     while she is there) }. They are far and fog-free, and turn with nothing (fixed to the world, around the camera).
+
    MODELS: wherever a model is asked for, give an Object3D, a function (rnd, opts) → Object3D or painted geometry, a
-   painted BufferGeometry (rideKit.g / merge), or the name of a stock model (ride-land-models.js: pine fir broadleaf
-   birch palm cypress poplar blossom bush hedge flower flowers grass fern reed rock mushroom log stump fence house lamp
-   bench). Front = +z, origin on the ground. Scatter flattens an Object3D into one instanced geometry (vertex colours kept).
+   painted BufferGeometry (rideKit.g / merge), or the name of a stock model. Front = +z, origin on the ground. Scatter
+   flattens an Object3D into one instanced geometry (vertex colours kept). Stock models (ride-land-models.js) and opts:
+     pine { h 10, bare 0.42, tiers 4, wide 1, cols [3 greens], trunk } · fir { the same, low branches } ·
+     broadleaf { h 7, cols [3], trunk, fruit: colour } · birch { h 8, cols [3] } · palm { h 6, cols [2] } ·
+     cypress { h 8, col } · poplar { h 11, col } · blossom { h 5.5, cols [3 pinks], trunk } · bush { size 1, cols [3] } ·
+     hedge { len 3, h 1.1, col } (along z) · flower { col, h 0.4 } · flowers { cols [..] } (a patch of five) ·
+     grass { cols [3] } · fern { col } · reed { col } (for shore) · rock { size 1, cols [2] } ·
+     mushroom { size 1, cap, dot } · log { len 2.2, r 0.3, col } (lies along x) · stump { size 1 } ·
+     fence { len 3, style 'rail' | 'picket' | 'stone', col } (along z: scatter with every: len, face: 'along') ·
+     house { w 7, d 6, h 3, roof 'gable' | 'hip' | 'flat', roofH, wall, roofCol, door, trim, windows 2, shutters: colour,
+             chimney } (its door faces +z) · lamp { h 4.2, col } · bench { col } (faces +z).
+     seed (any model) picks a variant where the shape is random.
+     DU.rideLand.signPost(text, { h, size, bg, fg, border, post, double }) · DU.rideLand.gate({ w 9.6, h 5.2, text, size,
+     wood, bg, fg, border }) (a wooden gate over the road) · DU.rideLand.collectible(geometry, { size, y, glow, glowK, seed })
+     · DU.rideLand.prim: box, cyl, cone, ico, ball, blade, tint (the painted primitives the stock is drawn with).
      things  { model, opts, s, lat, y, face: 'along' | 'back' | 'road' | 'away' | degrees, turn, scale, gate: true (she
-             rides through it: userData.pass() is called, +stars (2)), pad (metres kept clear of scatter round it) }
+             rides through it: userData.pass() is called, +stars (2)), pad (metres kept clear of scatter round it),
+             float: true (it stands at the water's level — a stream, a pond or the sea — not on the ground), bob (how much
+             a floating thing rocks: 0.05; 0 = still) }
      actors  { make, s, lat, y, face (default 'road'), hello (answers her bell: userData.hello() or wave()/cheer()),
-             range (shown and moved while she is ≤ 160 m before it, ≤ back 40 m past it), tick(obj, dt, t, rider) }
+             range (shown and moved while she is ≤ 160 m before it, ≤ back 40 m past it), tick(obj, dt, t, rider),
+             float, bob (as for things; an actor rocks only when bob is given) }
              userData.update(dt, t) and userData.look(x, y, z) of an actor are called every frame while it shows.
      scatter { model, opts, variants (3), n | per (per 100 m) | every (a row) | grid: [along, across] (a field),
              lat: [a, b] or a number, side: 'left' | 'right', s: [from, to] (default: the stretch), scale: [a, b],
              face: 'road' | 'along' | 'back' (default random), turn, tilt, tint: [colours], y, sink, clear (5.6),
-             where: 'land' | 'shore' | 'water', gaps (0…1 left out), wobble, offset, lit (glowing) }
+             where: 'land' | 'shore' | 'water' (water: at the water's level, in streams, ponds and the sea), gaps (0…1 left
+             out), wobble, offset, near (crowd toward the road), max (metres from the road), lit (glowing) }
 
    THE LEVEL. Without level(), every stretch is filled with its `beats` (names of the game's bits — line, zig,
    jumpstars, bigstar, heart, gem, puddle, cones, pigeons… — and of the place's own, spec.beats: name(s, h), each about
@@ -68,6 +106,8 @@
      h.crosser(obj, s, side, { speed, cry, sorry })   an animal that crosses ahead of her like the street's cat; if she
                                         comes too close it hops aside and she only wobbles (userData.mode('walk'|'sit'), hop())
      h.put(type, kind, obj, s, lat, more), h.hint(s, 'jump' | 'bell'), h.pos(name), h.zone(id), h.marks, h.L
+     h.fill()                           the usual level (a level(api, h) of the place's own may start with it and add)
+   world.actors = [{ obj, s, lat, def }]: e.g. scenery(api) may push some into api.friends, so they hop when she arrives.
    EVERY FRAME the kit lets a gate flash as she rides through it, lets the actors answer her bell (+1 star each the first
    time), moves the crossers, calls spec.enter[stretchId](api) once as she enters a stretch, then spec.update(dt, api, R).
 
@@ -220,10 +260,16 @@
   };
 
   L.level = function (api, spec) {
-    const h = L.levelKit(api), kit = h.kit, land = api.data.land, home = land.home, Lm = api.L;
+    const h = L.levelKit(api), kit = h.kit;
     Object.keys(spec.beats || {}).forEach((name) => { kit.BEATS[name] = (s) => spec.beats[name](s, h); });
+    h.fill = () => L.fill(api, h); // (a level of the place's own may start from the usual one)
     if (typeof spec.level === 'function') return spec.level(api, h) || kit.items;
-    // her street, or the first metres of the land: a row of stars; then every stretch with its own bits; then the runway of stars
+    return L.fill(api, h);
+  };
+  /* the usual level: her street (or the first metres of the land) a row of stars; then every stretch with its own
+     bits; then the runway of stars */
+  L.fill = function (api, h) {
+    const kit = h.kit, land = api.data.land, home = land.home, Lm = api.L;
     if (home) { kit.line(14, 6, 0.9, 3.2); if (home > 70) kit.line(home - 32, 9, 0, 3.4); } else kit.line(12, 7, 0, 3.2);
     land.zones.forEach((z, i) => {
       const def = z.def, list = def.beats || L.BEATS;
