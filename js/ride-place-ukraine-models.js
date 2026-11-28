@@ -1268,9 +1268,27 @@
         g.applyMatrix4(m.matrixWorld);
         list.push(g);
       });
-      const out = K.merge(list);
+      const out = solidOnly(K.merge(list));
       list.forEach((g) => g.dispose());
       return out;
     });
   };
+  /* a geometry without the triangles that have no area (the parts a pose folds away into a point cost nothing still) */
+  function solidOnly(g) {
+    const p = g.attributes.position.array, keep = [], A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3();
+    for (let f = 0; f < p.length / 9; f++) {
+      const i = f * 9;
+      A.set(p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]); B.set(p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]);
+      if (Cc.crossVectors(A, B).lengthSq() > 1e-12) keep.push(f);
+    }
+    if (keep.length === p.length / 9) return g;
+    const out = new T.BufferGeometry();
+    Object.keys(g.attributes).forEach((nm) => {
+      const src = g.attributes[nm], k = src.itemSize, arr = new Float32Array(keep.length * 3 * k);
+      keep.forEach((f, j) => arr.set(src.array.subarray(f * 3 * k, f * 3 * k + 3 * k), j * 3 * k));
+      out.setAttribute(nm, new T.BufferAttribute(arr, k));
+    });
+    g.dispose();
+    return out;
+  }
 })();

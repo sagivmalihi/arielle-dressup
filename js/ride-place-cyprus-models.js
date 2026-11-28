@@ -49,6 +49,8 @@
   const gs = (col, x, y, z, rx, ry, rz, ws = 8, hs = 6, rotX = 0, rotZ = 0, rotY = 0) => K.g(new T.SphereGeometry(1, ws, hs), col, x, y, z, rotX, rotY, rotZ, rx, ry === undefined ? rx : ry, rz === undefined ? rx : rz);
   /* a faceted blob (leaves, rocks) */
   const gi = (col, x, y, z, rx, ry, rz, det = 0, rotY = 0) => K.g(new T.IcosahedronGeometry(1, det), col, x, y, z, 0, rotY, 0, rx, ry === undefined ? rx : ry, rz === undefined ? rx : rz, true);
+  /* a little faceted gem of 8 faces (a bunch of flowers far from the road) */
+  const go = (col, x, y, z, rx, ry, rz, rotY = 0) => K.g(new T.OctahedronGeometry(1), col, x, y, z, 0, rotY, 0, rx, ry === undefined ? rx : ry, rz === undefined ? rx : rz, true);
   const gb = (col, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => K.g(new T.BoxGeometry(w, h, d), col, x, y, z, rx, ry, rz);
   const gcyl = (col, x, y, z, rt, rb, h, seg = 7, rx = 0, ry = 0, rz = 0, open = false) => K.g(new T.CylinderGeometry(rt, rb, h, seg, 1, open), col, x, y, z, rx, ry, rz);
   const gcone = (col, x, y, z, r, h, seg = 6, rx = 0, ry = 0, rz = 0) => K.g(new T.ConeGeometry(r, h, seg), col, x, y, z, rx, ry, rz);
@@ -885,10 +887,10 @@
     }
     // and its flowers: many small bunches of magenta and pink over the green, thinning out as they trail down the wall,
     // a leaf or two with every third one
-    for (let i = 0; i < n * 2; i++) {
-      const fx = x + (q() - 0.5) * w, drop = q() * q() * h, r = 0.12 + q() * 0.1, fz = z + sd * Math.abs(out) * (0.75 + q() * 0.7);
-      parts.push(gi(BOUGAIN[(q() * BOUGAIN.length) | 0], fx, y + 0.12 - drop, fz, r * 1.25, r, r * 0.85));
-      if (i % 3 === 0 && drop > 0.3) parts.push(gi('#4f9f63', fx + 0.12, y + 0.22 - drop, fz - sd * 0.06, r * 0.9, r * 0.75, r * 0.5));
+    for (let i = 0, nf = Math.round(n * 1.5); i < nf; i++) {
+      const fx = x + (q() - 0.5) * w, drop = Math.pow(q(), 2.4) * h, r = 0.14 + q() * 0.12, fz = z + sd * Math.abs(out) * (0.75 + q() * 0.6);
+      parts.push(gi(BOUGAIN[(q() * BOUGAIN.length) | 0], fx, y + 0.14 - drop, fz, r * 1.25, r, r * 0.85, 0, i));
+      if (drop > 0.45) parts.push(go('#4f9f63', fx + 0.1, y + 0.3 - drop, fz - sd * 0.05, r * 0.8, r * 0.9, r * 0.5, q() * 3)); // the stem it hangs from
     }
     return parts;
   }
@@ -1310,9 +1312,27 @@
         g.applyMatrix4(m.matrixWorld);
         list.push(g);
       });
-      const out = K.merge(list);
+      const out = solidOnly(K.merge(list));
       list.forEach((g) => g.dispose());
       return out;
     });
   };
+  /* a geometry without the triangles that have no area (the parts a pose folds away into a point cost nothing still) */
+  function solidOnly(g) {
+    const p = g.attributes.position.array, keep = [], A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3();
+    for (let f = 0; f < p.length / 9; f++) {
+      const i = f * 9;
+      A.set(p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]); B.set(p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]);
+      if (Cc.crossVectors(A, B).lengthSq() > 1e-12) keep.push(f);
+    }
+    if (keep.length === p.length / 9) return g;
+    const out = new T.BufferGeometry();
+    Object.keys(g.attributes).forEach((nm) => {
+      const src = g.attributes[nm], k = src.itemSize, arr = new Float32Array(keep.length * 3 * k);
+      keep.forEach((f, j) => arr.set(src.array.subarray(f * 3 * k, f * 3 * k + 3 * k), j * 3 * k));
+      out.setAttribute(nm, new T.BufferAttribute(arr, k));
+    });
+    g.dispose();
+    return out;
+  }
 })();
