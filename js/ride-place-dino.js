@@ -74,10 +74,10 @@
       kit.line(14, 6, 0.9, 3.2);
       kit.line(70, 10, 0, 3.6);
       // the ramp teaches every trick once, in this order
-      kit.zone({ a: M.lift + 16, b: M.pierce - 22, list: ['line', 'zig', 'puff', 'jumpstars', 'puffs', 'bigstar', 'zig', 'puff', 'line', 'gem'], fixed: true });
+      kit.zone({ a: M.lift + 16, b: M.pierce - 22, list: ['line', 'zig', 'puff', 'jumpstars', 'puffs', 'bigstar', 'zig', 'steps', 'line', 'gem'], fixed: true });
       kit.line(M.pierce - 14, 13, 0, 3.4); // a row of stars leads her through the white of the cloud
       // the sea of clouds
-      kit.zone({ a: zone('clouds').s0 + 16, b: zone('clouds').s1 - 20, list: ['rings', 'puffs', 'zig', 'puff', 'bigstar', 'heart', 'rings', 'jumpstars', 'gem', 'line'] });
+      kit.zone({ a: zone('clouds').s0 + 16, b: zone('clouds').s1 - 20, list: ['rings', 'puffs', 'zig', 'sweep', 'bigstar', 'heart', 'rings', 'jumpstars', 'gem', 'line'] });
       // the islands: eggs and pterodactyls before the meadow; on it a baby crosses, stars lead round the slow corner, a clutch of eggs after it
       kit.zone({ a: zone('islands').s0 + 4, b: meadow.s0 - 4, list: ['egg', 'ptero', 'eggs', 'zig', 'jumpstars', 'ptero'], fixed: true });
       kit.beat('baby', meadow.s0 + 2);
@@ -86,7 +86,7 @@
       kit.zone({ a: meadow.s1 + 6, b: M.rings + 6, list: ['ptero', 'egg', 'zig'], fixed: true });
       // the big rings (her reward for each is given in update), then hearts all the way round the volcano, and a big star at its top
       kit.line(M.rings + 14, 23, 0, 4);
-      kit.zone({ a: M.spiral + 12, b: M.city - 26, list: ['hearts', 'zig', 'puff', 'hearts', 'line', 'gem', 'jumpstars', 'hearts', 'puffs'] });
+      kit.zone({ a: M.spiral + 12, b: M.city - 26, list: ['hearts', 'zig', 'puff', 'hearts', 'line', 'gem', 'jumpstars', 'hearts', 'diamond'] });
       kit.beat('bigstar', M.city);
       // the glide down, and the runway of stars in through the gate
       kit.zone({ a: M.city + 34, b: L - 76, list: ['zig', 'rings', 'line', 'jumpstars', 'egg', 'rings', 'zig'], fixed: true });
