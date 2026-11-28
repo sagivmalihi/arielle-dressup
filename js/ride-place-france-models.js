@@ -582,15 +582,17 @@
     const meshes = NAMES.map((p) => { const m = new T.InstancedMesh(P[p], K.vmat(), n); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); grp.add(m); return m; });
     const birds = [];
     for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = R * Math.sqrt(rnd()); birds.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: rnd() * TAU, ph: rnd() * 10, delay: i * 0.09 + rnd() * 0.15, a0: a, H: 4.2 + rnd() * 1.6, rc: 3.6 + rnd() * 1.5 }); }
-    const ZERO = new T.Matrix4().makeScale(0, 0, 0), sc = new T.Vector3(1.3, 1.3, 1.3), pos = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
+    const sc = new T.Vector3(1.3, 1.3, 1.3), pos = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
     const path = (b, f, out) => { const s = f < 0.2 ? f / 0.2 : f > 0.78 ? (1 - f) / 0.22 : 1, k = s * s * (3 - 2 * s), a = b.a0 + f * TAU * 1.15; out.x = b.x + (Math.cos(a) * b.rc - b.x) * k; out.z = b.z + (Math.sin(a) * b.rc - b.z) * k; out.y = b.H * k; return out; };
     const p0 = {}, p1 = {};
     let ft = -1;
     u.r = R; u.h = 0.5;
     u.fly = u.hello = function () { if (ft < 0) ft = 0; };
     u.flying = () => ft >= 0;
+    const cnt = [0, 0, 0, 0];
     u.update = function (dt, t) {
       if (ft >= 0) { ft += dt; if (ft > FT + 1.5) ft = -1; }
+      cnt[0] = cnt[1] = cnt[2] = cnt[3] = 0;
       birds.forEach((b, i) => {
         const k = ft < 0 ? -1 : (ft - b.delay) / FT;
         let pose;
@@ -604,9 +606,9 @@
           pos.set(p0.x, p0.y, p0.z); e.set(k > 0.8 ? 0.3 : -0.25, Math.atan2(p1.x - p0.x, p1.z - p0.z), 0);
         }
         q.setFromEuler(e); M4.compose(pos, q, sc);
-        for (let m = 0; m < 4; m++) meshes[m].setMatrixAt(i, m === pose ? M4 : ZERO);
+        meshes[pose].setMatrixAt(cnt[pose]++, M4); // (each pose draws only the birds in it)
       });
-      meshes.forEach((m) => (m.instanceMatrix.needsUpdate = true));
+      meshes.forEach((m, k) => { m.count = cnt[k]; m.visible = cnt[k] > 0; m.instanceMatrix.needsUpdate = true; });
     };
     u.update(0, 0);
   };
