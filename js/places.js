@@ -106,6 +106,8 @@
     { id: 'forest', name: 'היער', price: 600, kind: 'land', files: ['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-forest.js'], ready: true },
     { id: 'japan', name: 'יפן', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-east.js', 'js/ride-place-japan-models.js', 'js/ride-place-japan.js'], ready: true },
     { id: 'china', name: 'סין', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-east.js', 'js/ride-place-china-models.js', 'js/ride-place-china.js'], ready: true },
+    { id: 'england', name: 'אנגליה', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-england-models.js', 'js/ride-place-england.js'], ready: true },
+    { id: 'france', name: 'צרפת', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-france-models.js', 'js/ride-place-france.js'], ready: true },
   ];
   PL.HOME = 'school'; // always hers, always there
 
@@ -387,6 +389,62 @@
       [[40, 236, '#fff'], [176, 236, '#ffe08a'], [270, 214, '#ff9fc4'], [356, 214, '#fff'], [118, 262, '#ff9fc4'], [262, 268, '#ffe08a']].forEach(([x, y, c]) => (s += ci(x, y, 4, c) + ci(x, y, 1.6, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
       const fly = (x, y, c) => el(x - 4, y, 4.5, 3.5, c, `transform="rotate(-20 ${x - 4} ${y})"`) + el(x + 4, y, 4.5, 3.5, c, `transform="rotate(20 ${x + 4} ${y})"`) + re(x - 0.8, y - 3, 1.6, 6, '#3b3560', 'rx="0.8"');
       s += fly(176, 150, '#ff9fcb') + fly(292, 166, '#ffe066') + fly(64, 196, '#b79cff');
+      return s;
+    },
+
+    /* England: the bridge with two towers over the river after the rain (a rainbow), the clock tower, a red bus, a phone box */
+    england(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#9fd3ff'], [1, '#eef8ff']])}${lg(u + 'w', [[0, '#8ed6f2'], [1, '#5fb9e3']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      RAINBOW.forEach((c, i) => (s += ln(`M${190 + i * 6} 196A${110 - i * 6} ${104 - i * 6} 0 0 1 ${410 - i * 6} 196`, c, 6, 'stroke-opacity=".55"')));
+      s += cloud(70, 56, 20) + cloud(250, 34, 13, '#fff', 0.85);
+      s += pa('M0 178h22v-16h20v8h18v-20h14v22h30v-10h26v14h160v-12h24v-18h18v20h26v10h42V200H0Z', '#d7e6fb');
+      // the clock tower, far on the left
+      s += re(30, 76, 22, 124, '#ecd6a0') + re(27, 92, 28, 28, '#e1c487') + ci(41, 106, 10, '#fffaee', 'stroke="#e0a92a" stroke-width="2.5"') + ln('M41 106V99M41 106L46 108', '#2f3b63', 1.6) + pa('M27 76L41 40L55 76Z', '#56628a') + ln('M41 40V32', '#e0a92a', 1.6);
+      for (let y = 128; y < 196; y += 12) s += re(34, y, 5, 8, '#8a7a5a', 'fill-opacity=".45"') + re(43, y, 5, 8, '#8a7a5a', 'fill-opacity=".45"');
+      // the river, and the bridge over it
+      s += re(0, 196, 400, 56, `url(#${u}w)`) + ln('M40 222q14 -4 28 0M300 214q14 -4 28 0M200 238q16 -5 32 0M110 244q12 -3 24 0', '#fff', 2.2, 'stroke-opacity=".7"');
+      s += ln('M150 112Q112 170 70 186M286 112Q324 170 352 186', '#62a8e2', 4.5) + ln('M90 182V160M110 178V140M130 172V124M306 172V124M326 178V140M346 182V160', '#fff', 1.2);
+      s += re(60, 182, 300, 6, '#e2dbcd') + re(60, 188, 300, 8, '#4a8cc6') + ln('M60 179H360', '#62a8e2', 1.6);
+      const tw = (x) => {
+        let t = re(x, 98, 38, 112, '#efe4cc') + pa(`M${x + 8} 210V176Q${x + 8} 164 ${x + 19} 160Q${x + 30} 164 ${x + 30} 176V210Z`, '#bfe3f5') + re(x - 3, 96, 44, 5, '#d9cbac');
+        t += pa(`M${x + 2} 96L${x + 19} 66L${x + 36} 96Z`, '#62708f') + re(x - 4, 82, 8, 16, '#efe4cc') + re(x + 34, 82, 8, 16, '#efe4cc') + pa(`M${x - 5} 82L${x} 68L${x + 5} 82Z`, '#62708f') + pa(`M${x + 33} 82L${x + 38} 68L${x + 43} 82Z`, '#62708f') + ci(x + 19, 64, 2.2, '#ffcf4a');
+        for (let r = 0; r < 4; r++) [x + 8, x + 26].forEach((wx) => (t += re(wx - 3, 106 + r * 13, 6, 8, '#4f6a9a', 'rx="3"')));
+        return t;
+      };
+      s += re(186, 106, 64, 10, '#62a8e2') + ln('M186 106L202 116L218 106L234 116L250 106', '#fff', 1.4) + tw(148) + tw(250);
+      s += pa('M214 230h30l-3 7h-24Z', '#fff') + re(222, 222, 12, 8, '#ff8fc0', 'rx="2"'); // a little boat
+      // the near bank: a road, the red bus, a phone box, flowers
+      s += pa('M0 252Q200 244 400 252V300H0Z', '#a2df8c') + re(0, 258, 400, 18, '#8a93a3');
+      s += re(56, 212, 96, 50, '#e3463f', 'rx="8"') + re(56, 236, 96, 4, '#fff3d6');
+      [64, 86, 108, 130].forEach((x) => (s += re(x, 218, 16, 12, '#bfe6ff', 'rx="2"') + re(x, 243, 16, 10, '#bfe6ff', 'rx="2"')));
+      s += ci(78, 264, 7, '#3c3f4a') + ci(132, 264, 7, '#3c3f4a') + ci(78, 264, 3, '#d5dbe2') + ci(132, 264, 3, '#d5dbe2') + re(60, 214, 22, 5, '#ffe07a', 'rx="1.5"');
+      s += re(322, 214, 22, 46, '#e3463f', 'rx="3"') + pa('M320 216Q333 206 346 216Z', '#e3463f') + re(326, 222, 14, 30, '#bfe6ff') + ln('M326 229H340M326 236H340M326 243H340M333 222V252', '#e3463f', 1.4) + re(326, 214, 14, 4, '#fff3d6');
+      [[24, 282, '#ff9fc4'], [180, 288, '#fff'], [262, 284, '#ffe08a'], [376, 280, '#fff']].forEach(([x, y, c]) => (s += ci(x, y, 4.5, c) + ci(x, y, 1.8, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
+      return s;
+    },
+
+    /* France: the iron tower over the gardens, a café with a striped awning, the carousel, balloons */
+    france(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#9fd3ff'], [0.75, '#f3ecff'], [1, '#ffe6ef']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(330, 56, 24, '#fff6c4', 'fill-opacity=".55"') + ci(330, 56, 14, '#fff3a8') + cloud(78, 50, 18) + cloud(262, 30, 12, '#fff', 0.85);
+      s += pa('M0 190h40v-18h36v10h30v-14h26v22h140v-16h30v-12h40v18h58V214H0Z', '#efe3cf') + pa('M40 172l18 -8l18 8ZM106 168l13 -7l13 7ZM306 160l20 -9l20 9Z', '#9aa5b8');
+      // the tower: four legs and an arch, two floors, the top
+      const B = '#b98a62', BD = '#8a6448';
+      s += pa('M136 238Q168 196 186 150H214Q232 196 264 238H246Q228 206 200 200Q172 206 154 238Z', B) + re(166, 144, 68, 9, BD, 'rx="2"');
+      s += pa('M178 144L190 102H210L222 144Z', B) + re(184, 98, 32, 6, BD, 'rx="2"') + pa('M191 98L198 40H202L209 98Z', B) + re(195, 36, 10, 5, BD) + ln('M200 36V24', BD, 2) + ci(200, 23, 2.4, '#ff6b6b');
+      s += ln('M150 228L176 186M162 230L184 190M250 228L224 186M238 230L216 190M184 140L196 108M216 140L204 108M193 94L199 60M207 94L201 60', '#e2c09a', 1.2, 'stroke-opacity=".8"');
+      // the gardens: lawns, a path to the tower, clipped trees, a fountain
+      s += pa('M0 232Q200 222 400 232V300H0Z', '#a2df8c') + pa('M176 238H224L262 300H138Z', '#f3e5c6');
+      [[118, 236, 0.8], [96, 250, 1], [282, 236, 0.8], [304, 250, 1]].forEach(([x, y, k]) => (s += pa(`M${x} ${y - 30 * k}L${x + 9 * k} ${y}H${x - 9 * k}Z`, '#4f9a5c') + re(x - 1.5, y, 3, 4, '#8f6d52')));
+      // the café on the left: a cream wall, a striped awning, a table with two chairs
+      s += re(0, 150, 70, 110, '#f6ecd8') + re(6, 196, 52, 40, '#ffe6bf', 'stroke="#2f6b5a" stroke-width="4"');
+      for (let i = 0; i < 6; i++) s += pa(`M${n(i * 13)} 176H${n(i * 13 + 13)}L${n(i * 15 + 15)} 192H${n(i * 15)}Z`, i % 2 ? '#fff' : '#e8524a');
+      s += pa('M0 192H90V198H0Z', '#e8524a', 'fill-opacity=".9"') + el(64, 254, 16, 4, '#fbf8f2') + ln('M64 256V276', '#2f3a3a', 2.4) + ln('M42 252V276M86 252V276', '#2f3a3a', 1.8) + el(42, 258, 7, 2.5, '#e8524a') + el(86, 258, 7, 2.5, '#e8524a') + ci(60, 250, 3, '#fff') + el(70, 251, 5, 2.5, '#e9a85a');
+      // the carousel on the right, with balloons
+      s += pa('M300 188L340 166L380 188Z', '#fff') + pa('M300 188L320 177L322 188ZM340 166L340 188H330ZM360 177L380 188H358Z', '#ff8fc0') + re(300, 188, 80, 8, '#ffd6e6') + ln('M310 196V244M340 196V244M370 196V244', '#ffcf4a', 2.2);
+      s += el(340, 246, 44, 7, '#fff3c4') + el(322, 226, 9, 5.5, '#fff') + ci(330, 220, 3.6, '#fff') + el(360, 230, 9, 5.5, '#ffd6e6') + ci(368, 224, 3.6, '#ffd6e6') + ci(340, 163, 3, '#ffcf4a');
+      [[372, 128, '#ff8fc0'], [388, 142, '#ffd54d'], [362, 146, '#7de3e0']].forEach(([x, y, c]) => (s += ln(`M${x} ${y + 12}L380 186`, '#fff', 1) + el(x, y, 9, 11, c) + ci(x - 3, y - 4, 2.5, '#fff', 'fill-opacity=".7"')));
+      [[30, 286, '#ff9fc4'], [120, 280, '#ffe08a'], [292, 284, '#fff'], [380, 284, '#ff9fc4']].forEach(([x, y, c]) => (s += ci(x, y, 4.5, c) + ci(x, y, 1.8, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
       return s;
     },
   };

@@ -161,6 +161,18 @@ and lanterns rise into the sky; the pandas wave when she rings.
 | `js/ride-place-japan.js` | `DU.RIDE_PLACE.japan` through `DU.rideLand.place`: the way, the world, the level, the bell, the arrival, the texts, the icon, the sound |
 | `js/ride-place-china-models.js` | `DU.rideScene.china.make()`: watchtowers, the wall along any line (`wallAlong`), mist, kites, red lanterns and steamed buns to collect, leaves, bamboo, pandas, the pagoda, the garden gate, the moon gate, the pavilion, the zigzag bridge, lotus, willows, the festival dragon and its dancers, the lanterns that rise, the airport |
 | `js/ride-place-china.js` | `DU.RIDE_PLACE.china` through `DU.rideLand.place`, the same parts |
+### England and France
+
+Two countries she flies to, made with the land kit (`js/ride-land*.js`). Each starts at a little airport where she
+lands with her bike and has three stretches; the plan of each ride (the way, what stands where, who answers her bell,
+what lies on the road) is the spec in its place file.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-england-models.js` | `DU.rideScene.england.make(kind)`: terraced houses in brick and pastel (their fronts one texture drawn in code), phone boxes that ring, post boxes, lamps with flower baskets, the red bus and the black cab, umbrellas and cups of tea, guards who salute, sentry boxes, corgis, the flag, the bridge with two towers, boats, the big wheel, the clock tower that shows the time and chimes, the palace and its gates, deckchairs, a rainbow, the airport and her plane; `merged(list)` for rows |
+| `js/ride-place-england.js` | `DU.RIDE_PLACE.england`: a London street with buses and drizzle → over the river and through the towers of the bridge → the clock tower, the red avenue of the park with guards and corgis → the palace gates, which open when she arrives |
+| `js/ride-place-france-models.js` | `DU.rideScene.france.make(kind)`: Paris buildings with shops, iron balconies and grey roofs, café tables, plane trees, lamps, painters at their easels, a flock of pigeons that flies up, a poodle, croissants, baguettes and macarons, the stone bridge, book stalls, a boat, the great arch, the iron tower, the carousel, fountains, clipped trees, the airport |
+| `js/ride-place-france.js` | `DU.RIDE_PLACE.france`: the boulevard of cafés → along the river with its book stalls, over the stone bridge and through the arch → the gardens to the tower, which she rides under to the carousel |
 
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
