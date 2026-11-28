@@ -585,6 +585,15 @@
     u.r = span / 2; u.h = Math.max(yAt(0), 0) + 2.2; u.span = span; u.w = w; u.deckY = yAt;
   };
 
+  /* a post of a red bridge with a bronze onion on top (giboshi), 1.75 m: for the corners of a bridge the land kit draws */
+  MAKERS.giboshi = function (grp, u, o) {
+    grp.add(new T.Mesh(geo('giboshi', () => K.merge([
+      gbox(VERMILION[0], 0, 0.75, 0, 0.32, 1.5, 0.32), gcyl(SOOT, 0, 1.53, 0, 0.17, 0.22, 0.1, 6),
+      gs('#7a6e8c', 0, 1.66, 0, 0.19, 0.2, 0.19, 7, 5), gcone('#7a6e8c', 0, 1.84, 0, 0.08, 0.2, 6), gs(GOLD, 0, 1.95, 0, 0.04, 0.04, 0.04, 4, 3),
+    ])), K.vmat()));
+    u.r = 0.25; u.h = 1.98;
+  };
+
   /* the mountain with its cap of snow, for the horizon: 1 240 m across and 300 m high unless opts.r / opts.h say
      otherwise. It is not dimmed by the mist of the place (it would vanish), its foot is already the colour of haze */
   MAKERS.fuji = function (grp, u, o) {
