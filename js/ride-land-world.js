@@ -363,6 +363,19 @@
         if (tint) Cc.push(r * tint[0], g * tint[1], b * tint[2]); else Cc.push(r, g, b);
       }
     };
+    /* the same with a whole Matrix4 (scatter: turned, tilted, stretched) */
+    SPp.addM = function (geom, m, tint) {
+      const pa = geom.attributes.position.array, na = geom.attributes.normal.array, ca = geom.attributes.color ? geom.attributes.color.array : null, e = m.elements;
+      const Pp = this.p, N = this.n, Cc = this.c;
+      for (let i = 0; i < pa.length; i += 3) {
+        const x = pa[i], y = pa[i + 1], z = pa[i + 2];
+        Pp.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+        const nx = na[i], ny = na[i + 1], nz = na[i + 2], ox = e[0] * nx + e[4] * ny + e[8] * nz, oy = e[1] * nx + e[5] * ny + e[9] * nz, oz = e[2] * nx + e[6] * ny + e[10] * nz, l = Math.hypot(ox, oy, oz) || 1;
+        N.push(ox / l, oy / l, oz / l);
+        const r = ca ? ca[i] : 1, g = ca ? ca[i + 1] : 1, b = ca ? ca[i + 2] : 1;
+        if (tint) Cc.push(r * tint[0], g * tint[1], b * tint[2]); else Cc.push(r, g, b);
+      }
+    };
     SPp.mesh = function (mat, name) {
       if (!this.p.length) return null;
       const g = new T.BufferGeometry();
@@ -643,12 +656,13 @@
       return null;
     }
     /* the turn that points +z of a thing the way the def says: 'along' (the way she rides), 'back' (toward her),
-       'road' (toward the middle of the road), 'away', or degrees added to 'along' */
+       'road' (toward the middle of the road), 'away', or degrees added to 'along'. (A turn of +90° points +z to her
+       left, −n: three.js turns +z to (sin ry, cos ry), and her right is n = (−tz, tx).) */
     function faceOf(face, q, lat) {
       const along = q.ry;
       if (face === 'back') return along + PI;
-      if (face === 'road') return along + (lat > 0 ? -PI / 2 : PI / 2);
-      if (face === 'away') return along + (lat > 0 ? PI / 2 : -PI / 2);
+      if (face === 'road') return along + (lat > 0 ? PI / 2 : -PI / 2);
+      if (face === 'away') return along + (lat > 0 ? -PI / 2 : PI / 2);
       if (typeof face === 'number') return along + face * RAD;
       return along;
     }
@@ -732,6 +746,7 @@
       return out;
     }
     const instGroups = []; // InstancedMesh per rule, variant and 120 m: { m, sp }
+    const stats = { scatter: 0, merged: 0 }; // triangles scattered, and how many of them were merged
     function runScatter() {
       const M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), SC = new T.Vector3(), col = new T.Color();
       const inPad = (x, z) => { for (let i = 0; i < pads.length; i++) { const p = pads[i], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz < p[2] * p[2]) return true; } return false; };
@@ -761,7 +776,7 @@
           const v = Math.floor(rnd() * variants), k = sc[0] + (sc[1] - sc[0]) * rnd();
           let y = (rule.where === 'water' ? (wet > -9 ? groundAt(x, z) + wet : groundAt(x, z)) : groundAt(x, z)) + (rule.y || 0) - (rule.sink || 0) * k;
           const q = at(n.s, 0, 0, {});
-          let ry = rule.face === 'road' ? q.ry + (n.lat > 0 ? -PI / 2 : PI / 2) : rule.face === 'along' ? q.ry : rule.face === 'back' ? q.ry + PI : rnd() * TAU;
+          let ry = rule.face === 'road' ? q.ry + (n.lat > 0 ? PI / 2 : -PI / 2) : rule.face === 'along' ? q.ry : rule.face === 'back' ? q.ry + PI : rnd() * TAU;
           ry += (rule.turn || 0) * RAD + (rule.face && rule.jitter !== 0 ? (rnd() - 0.5) * (rule.jitter || 0.2) : 0);
           E.set(rule.tilt ? (rnd() - 0.5) * rule.tilt : 0, ry, rule.tilt ? (rnd() - 0.5) * rule.tilt : 0);
           M4.compose(V.set(x, y, z), Q.setFromEuler(E), SC.set(k, k * (rule.stretch ? 1 + (rnd() - 0.5) * rule.stretch : 1), k));
@@ -789,6 +804,21 @@
             const s = r0 + rnd() * (r1 - r0), u = rnd(), l = latR[0] + (latR[1] - latR[0]) * (rule.near ? u * u : u);
             if (put(s, sideOf() * l)) made++;
           }
+        }
+        /* a rule of few triangles is merged into the mesh of its stretch (no draw call of its own: instancing saves
+           memory, not drawing); a big one (a field) is instanced. rule.instanced: true / false decides it. */
+        const triOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+        let total = 0;
+        Object.keys(groups).forEach((key) => (total += groups[key].m.length * triOf(geos[groups[key].v])));
+        const merge = rule.instanced === undefined ? total < 40000 : !rule.instanced;
+        stats.scatter += total; if (merge) stats.merged += total;
+        if (merge) {
+          Object.keys(groups).forEach((key) => {
+            const G = groups[key], geo = geos[G.v].index ? geos[G.v].toNonIndexed() : geos[G.v], soup = soupAt(S0 + Number(key.split('|')[1]) * CHUNK + 1, rule.lit ? 'lit' : 'lam');
+            G.m.forEach((m, i) => soup.addM(geo, m, tints ? [G.c[i * 3], G.c[i * 3 + 1], G.c[i * 3 + 2]] : null));
+            if (geo !== geos[G.v]) geo.dispose();
+          });
+          return;
         }
         Object.keys(groups).forEach((key) => {
           const G = groups[key], geo = geos[G.v], im = new T.InstancedMesh(geo, rule.lit ? lit : lam, G.m.length);
@@ -1047,11 +1077,11 @@
     const info = Object.assign({
       meshes, tris: Math.round(tris), parts, buildMs: 0, grid: [NX, NZ, CELL], halfWidth: HALF,
       roadEnd: homeS, gate: { s: Lw - 9, x: gq.x, y: gq.y, z: gq.z }, finish: { s: Lw, x: fq.x, y: fq.y, z: fq.z },
-      instanced: instGroups.length, things: movers.length,
+      instanced: instGroups.length, things: movers.length, scatterTris: Math.round(stats.scatter), mergedTris: Math.round(stats.merged),
     }, hm ? { city: city.info, parkEnd: homeS - 14, parkLat: city.info.parkLat, kerbLat: city.info.kerbLat } : {}, hookKit.info);
 
     /* ---------- every frame ---------- */
-    const frustum = new T.Frustum(), projM = new T.Matrix4(), sph = new T.Sphere(), riderAt = {};
+    const frustum = new T.Frustum(), projM = new T.Matrix4(), sph = new T.Sphere(), riderAt = {}, camDir = new T.Vector3();
     let sNow = homeS, lastPaint = null, cityOn = true, skylineOff = false;
     const cityParts = [];
     if (city) city.group.traverse((o) => { if (o.name === 'skyline') cityParts.push(o); });
@@ -1102,7 +1132,10 @@
         if (city) {
           const past = cam ? ahead(cam.x, cam.z) : 0;
           if (!skylineOff && past > 30) { skylineOff = true; cityParts.forEach((o) => (o.visible = false)); }
-          const on = past < f.far + 25;
+          // off once it is behind the fog, or behind her: well past the line, and the camera looking away from it
+          let behind = false;
+          if (cam && past > 60) { camera.getWorldDirection(camDir); behind = camDir.x * line.tx + camDir.z * line.tz > 0.35; }
+          const on = past < f.far + 25 && !behind;
           if (on !== cityOn) { cityOn = on; hm.show(on); }
           if (on && city.update) city.update(dt, t, camera);
         }
