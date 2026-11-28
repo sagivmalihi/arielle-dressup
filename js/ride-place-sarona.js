@@ -424,7 +424,7 @@
       const lists = {
         street: ['line', 'zig', 'cones', 'jumpstars', 'puddle'].concat(shuffled(['bins', 'steps', 'cat', 'barrier', 'ball', 'bigstar', 'heart', 'diamond', 'gem'], rnd)), // first what teaches her the tricks
         garden: shuffled(['pigeons', 'ball', 'cat', 'bigstar', 'zig'], rnd),
-        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'sweep', 'bigstar'], rnd), // (star patterns where more cones and scooters used to be: she likes to ride fast)
+        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'sweep', 'bigstar'], rnd), // (few solid things, so that she can ride fast; star patterns keep the way full)
         home: ['zig', 'heart', 'jumpstars', 'line'],
       };
       const used = { street: 0, garden: 0, path: 0, home: 0 };

@@ -146,7 +146,7 @@
     level(api) {
       const kit = api.kit(), L = api.L, cr = api.data.cross || [];
       const teach = ['line', 'zig', 'cones', 'jumpstars', 'puddle', 'pigeons'];
-      // (few things that stand in the way, so that she can ride fast: star patterns are where more cones and scooters used to be)
+      // (few solid things, so that she can ride fast; star patterns keep the way full)
       const street = ['steps', 'puddle', 'pigeons', 'bins', 'barrier', 'diamond', 'cat', 'ball', 'zig', 'jumpstars', 'bigstar', 'line', 'heart', 'gem'];
       const path = ['cyclist', 'scooter', 'jumpstars', 'bigstar', 'sweep', 'cyclist', 'puddle', 'zig', 'gem'];
       const walk = ['walkers', 'line', 'walkers'], easy = ['zig', 'jumpstars', 'line', 'heart'];

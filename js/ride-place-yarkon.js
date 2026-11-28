@@ -443,7 +443,7 @@
       const kindAt = (s) => (s < D.roadEnd ? 'street' : s >= dest - 6 ? 'park' : 'path');
       const lists = {
         street: ['line', 'zig', 'cones', 'jumpstars', 'puddle'].concat(shuffled(['bins', 'steps', 'cat', 'barrier', 'ball', 'bigstar', 'heart', 'pigeons'], rnd)), // first what teaches her the tricks
-        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'sweep', 'bigstar', 'pigeons', 'heart'], rnd), // (star patterns where more cones and scooters used to be: she likes to ride fast)
+        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'sweep', 'bigstar', 'pigeons', 'heart'], rnd), // (few solid things, so that she can ride fast; star patterns keep the way full)
         park: ['zig', 'heart', 'jumpstars', 'bigstar', 'line'],
       };
       const used = { street: 0, path: 0, park: 0 };
