@@ -146,6 +146,14 @@
   /* move parts that were built round the origin */
   const moved = (parts, x, y, z, ry) => parts.map((g) => { if (ry) g.rotateY(ry); g.translate(x, y, z); return g; });
   function shadow(grp, rx, rz, x, z, op) { const b = K.blob(1, op === undefined ? 0.24 : op); b.scale.set(rx, rz === undefined ? rx : rz, 1); b.position.x = x || 0; b.position.z = z || 0; grp.add(b); return b; }
+  /* several soft round shadows as one mesh, so they cost one draw: spots = [[x, z, rx, rz]] */
+  function shadows(grp, spots, op) {
+    const b = K.blob(1, op === undefined ? 0.2 : op);
+    b.geometry.dispose();
+    b.geometry = K.merge(spots.map(([x, z, rx, rz]) => { const g = new T.PlaneGeometry(rx * 2, (rz || rx) * 2); g.translate(x, -z, 0); return g; })); // (the blob lies flat: its y is −z)
+    grp.add(b);
+    return b;
+  }
   /* materials of our own (the kit's shared one is K.vmat()) */
   const litMat = () => MAT.lit || (MAT.lit = new T.MeshBasicMaterial({ vertexColors: true }));
   const glowMat = (key, emissive, k) => MAT[key] || (MAT[key] = new T.MeshLambertMaterial({ vertexColors: true, emissive: new T.Color(emissive), emissiveIntensity: k }));
@@ -959,7 +967,7 @@
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx);
     const rest = Float32Array.from(pos), cloth = new T.Mesh(g, flagMat());
     cloth.frustumCulled = false; grp.add(cloth);
-    for (let i = 0; i < n; i++) shadow(grp, 0.3, 0.3, x0 + i * gap, 0, 0.18);
+    shadows(grp, list.map((id, i) => [x0 + i * gap, 0, 0.3]), 0.18);
     u.r = (n * gap) / 2; u.h = H + 0.3; u.list = list.slice();
     const ph = seed * 1.3;
     u.update = function (dt, t) {

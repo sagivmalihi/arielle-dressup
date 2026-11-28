@@ -482,6 +482,21 @@
     shadow(grp, 1.6, 1.6, 0, 0, 0.22);
     u.r = 1.4; u.h = 4.6;
   };
+  /* a round bale of hay lying on the road: soft to bump into (it rocks and bounces). bump(side); userData.soft. 1.1 m */
+  MAKERS.bale = function (grp, u, o, rnd, seed) {
+    const body = new T.Group();
+    body.add(mk('bale', () => {
+      const side = K.g(new T.CylinderGeometry(0.58, 0.58, 1.0, 12, 1), HAY, 0, 0.58, 0, 0, 0, PI / 2);
+      paintWhere(side, (x, y, z, f) => (Math.abs(x) > 0.49 ? null : Math.floor(f / 2) % 2 ? HAY_L : null));
+      const P = [side];
+      [-1, 1].forEach((s) => { for (let i = 0; i < 2; i++) P.push(K.g(new T.TorusGeometry(0.18 + i * 0.2, 0.03, 3, 12), i ? HAY_D : HAY_L, s * 0.505, 0.58, 0, 0, PI / 2, 0)); });
+      P.push(K.g(new T.TorusGeometry(0.585, 0.035, 3, 14), '#ff6b6b', 0.25, 0.58, 0, 0, PI / 2, 0), K.g(new T.TorusGeometry(0.585, 0.035, 3, 14), '#ff6b6b', -0.25, 0.58, 0, 0, PI / 2, 0)); // two red strings round it
+      return P;
+    }));
+    grp.add(body); shadow(grp, 0.65, 0.75, 0, 0, 0.24);
+    u.r = 0.6; u.h = 1.16; u.soft = true;
+    u.update = wobbler(u, body, { amp: 0.16, freq: 11, damp: 4 });
+  };
   /* a wooden fence along z: posts and two rails (opts.style 'rail'), or pointed pickets round a garden ('picket'). opts.len */
   MAKERS.fence = function (grp, u, o) {
     const L = o.len || 20, style = o.style || 'rail';
@@ -822,6 +837,7 @@
      shepherd         wave(seconds), cheer(on)
      haycart          drive(dt, speed), neigh(); the horse is at +Z; userData.len / .wid
      spruce           opts.h · haystack · fence (along z: opts.len, opts.style 'rail' | 'picket') · well (its pole rocks)
+     bale             a round bale of hay on the road: bump(side); userData.soft
      house            opts.variant 0 logs · 1 sky blue · 2 pale yellow; the door looks along +Z; userData.w / .d (with the porch)
      gate             opts.width (≥ 8), opts.side; userData.inner / .clear / .gate; reads from +Z
      mountain         opts.r, opts.h, opts.snow (the backdrop)
