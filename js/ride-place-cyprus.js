@@ -68,7 +68,7 @@
     // (a little bigger than the cats of the street at home, so she sees them from the saddle among the houses)
     for (let k = 0; k < 11; k++) cats.push({ make: live('cat', { seed: 10 + k, mode: ['sit', 'loaf', 'sun'][k % 3], size: 1.2 }, 'cat'), s: 'village+' + (24 + k * 34), lat: (k % 2 ? 1 : -1) * (5.5 + (k % 3) * 0.35), face: 'road', turn: (k % 2 ? 1 : -1) * 25 });
     // two cats by the airport and one on the boardwalk: Cyprus has cats everywhere
-    cats.push({ make: live('cat', { seed: 30, mode: 'sit', variant: 'ginger' }, 'cat'), s: 24, lat: 5.6, face: 'road', turn: -30 }, { make: live('cat', { seed: 31, mode: 'loaf', variant: 'white' }, 'cat'), s: 40, lat: -5.8, face: 'road' }, { make: live('cat', { seed: 32, mode: 'sun', variant: 'calico' }, 'cat'), s: 'kiosk+20', lat: -5.4, face: 'road' });
+    cats.push({ make: live('cat', { seed: 30, mode: 'sit', variant: 'ginger' }, 'cat'), s: 24, lat: 5.6, face: 'road', turn: 30 }, { make: live('cat', { seed: 31, mode: 'loaf', variant: 'white' }, 'cat'), s: 40, lat: -5.8, face: 'road' }, { make: live('cat', { seed: 32, mode: 'sun', variant: 'calico' }, 'cat'), s: 'kiosk+20', lat: -5.4, face: 'road' });
     // the flamingos of the lagoon, some feeding and some standing tall; they stand in the water (float: at its level)
     [[8, 18], [14, 23], [19, 29], [26, 20], [31, 33], [38, 24], [44, 28], [50, 19], [57, 31]].forEach(([ds, lat], k) => flamingos.push({ make: live('flamingo', { seed: k, shadow: false }, 'flamingo'), s: 'lagoon+' + ds, lat, y: -0.12, face: k * 70, float: true, look: false }));
     let arrived = false;
