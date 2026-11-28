@@ -295,6 +295,71 @@
       s += pa(DU.sparkleD(166, 206, 6), '#fff') + pa(DU.sparkleD(252, 176, 5), '#fff') + pa(DU.starD(344, 150, 7), '#ffd54d') + pa(DU.starD(56, 150, 6), '#ffd54d') + pa(DU.heartD(232, 234, 6), '#ff8fc0');
       return s;
     },
+
+    /* Cyprus: the coast road over a turquoise sea, the great rock and a sailing boat, the white village on the hill
+       with blue doors and bougainvillea, a palm, a lemon tree, and a ginger cat in the sun */
+    cyprus(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#7fc8ff'], [1, '#e6f7ff']])}${lg(u + 'w', [[0, '#3fc6d8'], [1, '#8fe3ea']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(330, 52, 34, '#fff6c4', 'fill-opacity=".55"') + ci(330, 52, 20, '#fff3a8') + cloud(86, 50, 18) + cloud(222, 34, 13, '#fff', 0.85);
+      // the sea, the rock in it, a sailing boat
+      s += re(0, 128, 400, 90, `url(#${u}w)`) + ln('M20 150h40M90 162h30M150 146h44M30 178h36', '#fff', 2, 'stroke-opacity=".6"');
+      s += pa('M54 150L66 108Q74 94 84 104L100 132L104 150Z', '#e8d6aa') + pa('M66 108Q74 94 84 104L90 116Q78 110 70 120Z', '#f6e8c6') + pa('M96 150L104 134L114 150Z', '#d6c29a') + el(80, 151, 34, 3, '#fff', 'fill-opacity=".8"');
+      s += pa('M138 140H170L166 148H142Z', '#fff') + re(138, 140, 32, 2.5, '#ff6b6b') + pa('M154 138V102L170 136Z', '#fffdf4') + pa('M152 138V106L140 134Z', '#ff8fc0') + ln('M154 138V100', '#c9ced6', 1.4);
+      // the hill of the white village, on the right
+      s += pa('M190 150Q250 96 330 104Q372 108 400 120V230H190Z', '#e6dcb4');
+      const house = (x, y, w, h, door) => re(x, y, w, h, '#fffdf6') + re(x - 2, y - 3, w + 4, 4, '#f1ead9', 'rx="1"') + re(x + w * 0.62, y + h - 14, 7, 14, door, 'rx="1.500"') + re(x + w * 0.16, y + 8, 9, 9, '#9fd0ea') + re(x + w * 0.16 - 4, y + 8, 4, 9, door) + re(x + w * 0.16 + 9, y + 8, 4, 9, door);
+      s += house(236, 110, 40, 30, '#3b74c9') + house(282, 100, 46, 34, '#2f9fb8') + house(334, 108, 38, 30, '#4f8fe0') + house(210, 134, 44, 32, '#3b74c9') + house(300, 134, 50, 34, '#3b74c9');
+      [[214, 132], [228, 136], [292, 98], [304, 102], [344, 106], [312, 132], [326, 136], [252, 108]].forEach(([x, y], i) => (s += ci(x, y, 6 + (i % 3), ['#e0489a', '#f06bb0', '#ff8fc0'][i % 3])));
+      // the stone windmill on the top of the hill
+      s += pa('M364 104L368 74H382L386 104Z', '#eadfc8') + pa('M364 76L375 64L386 76Z', '#c98a5a') + ln('M375 72L357 58M375 72L393 58M375 72L357 86M375 72L393 86', '#fffdf4', 3);
+      // the road along the coast, from us round the hill
+      s += pa('M120 300C150 250 170 214 214 196Q248 184 276 172', 'none', 'stroke="#9aa3b0" stroke-width="30" stroke-linecap="round"') + pa('M120 300C150 250 170 214 214 196Q248 184 276 172', 'none', 'stroke="#86cf9c" stroke-width="18" stroke-linecap="round"');
+      s += pa('M0 196Q60 186 110 208Q150 230 140 300H0Z', '#efe3b8') + pa('M230 300Q240 236 300 214Q350 198 400 204V300Z', '#efe3b8');
+      // a palm on the left, oleanders, a lemon tree on the right
+      s += ln('M58 270Q52 220 66 176', '#b58c64', 7) + [[-60, '#58b06a'], [-20, '#6cc474'], [20, '#49a05f'], [60, '#6cc474'], [100, '#58b06a'], [150, '#49a05f']].map(([a, c]) => `<ellipse cx="66" cy="176" rx="30" ry="7" fill="${c}" transform="rotate(${a} 66 176) translate(24 0)"/>`).join('') + ci(66, 182, 4, '#ff9d2e') + ci(72, 184, 4, '#ffb347');
+      [[22, 262], [104, 248], [270, 232]].forEach(([x, y]) => (s += ci(x, y, 16, '#4f9f63') + ci(x + 12, y - 6, 12, '#5fb070') + ci(x - 6, y - 10, 4, '#ff8fc0') + ci(x + 8, y - 14, 4, '#ff6fa8') + ci(x + 16, y - 4, 4, '#ff8fc0') + ci(x - 12, y + 2, 4, '#ffb3d1')));
+      s += re(344, 220, 7, 34, '#9a7556', 'rx="3"') + ci(348, 206, 26, '#4fae68') + ci(334, 214, 16, '#5cb86b') + ci(362, 214, 16, '#46a45e');
+      [[336, 196], [356, 200], [346, 216], [366, 220], [328, 220], [348, 190]].forEach(([x, y]) => (s += el(x, y, 4, 5, '#ffe14d')));
+      // the ginger cat, sitting in the sun
+      const cx = 214, cy = 268;
+      s += el(cx, cy + 22, 22, 4, '#3a3550', 'fill-opacity=".12"') + el(cx, cy + 8, 16, 15, '#f5a85c') + el(cx, cy + 12, 8, 9, '#fff1dc') + pa(`M${cx + 12} ${cy + 18}Q${cx + 30} ${cy + 20} ${cx + 26} ${cy + 4}`, 'none', 'stroke="#dc8436" stroke-width="5" stroke-linecap="round"');
+      s += ci(cx, cy - 10, 13, '#f5a85c') + pa(`M${cx - 12} ${cy - 14}L${cx - 10} ${cy - 28}L${cx - 2} ${cy - 20}Z`, '#f5a85c') + pa(`M${cx + 12} ${cy - 14}L${cx + 10} ${cy - 28}L${cx + 2} ${cy - 20}Z`, '#f5a85c');
+      s += ci(cx - 5, cy - 11, 2.4, '#3a3550') + ci(cx + 5, cy - 11, 2.4, '#3a3550') + ci(cx - 4.300, cy - 11.800, 0.8, '#fff') + ci(cx + 5.700, cy - 11.800, 0.8, '#fff') + ln(`M${cx - 3} ${cy - 5}Q${cx} ${cy - 3} ${cx + 3} ${cy - 5}`, '#3a3550', 1.2) + ci(cx - 9, cy - 6, 2.4, '#ffb1c9', 'fill-opacity=".8"') + ci(cx + 9, cy - 6, 2.4, '#ffb1c9', 'fill-opacity=".8"');
+      return s;
+    },
+
+    /* Ukraine: endless sunflowers under a big blue sky, a white cottage with a thatched roof and a storks' nest, a
+       windmill on the hill, a stork in the sky, and two big smiling sunflowers in front */
+    ukraine(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#4fa8ff'], [0.75, '#bfe6ff'], [1, '#eaf7ff']])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(78, 56, 30, '#fff6c4', 'fill-opacity=".55"') + ci(78, 56, 18, '#fff3a8') + cloud(240, 46, 18) + cloud(352, 72, 12, '#fff', 0.85);
+      // a stork flying
+      s += pa('M262 98Q276 92 290 96Q300 92 312 86Q306 96 296 100Q282 104 262 98Z', '#fff') + pa('M300 92Q306 88 312 86L308 92Z', '#3a3550') + pa('M268 96Q262 90 256 92Q264 94 266 98Z', '#3a3550') + ln('M290 96L304 106', '#ff6b4d', 1.6) + ln('M262 98L250 100', '#ff6b4d', 2);
+      // the far field and the hill with the windmill
+      s += pa('M0 160Q90 140 200 150T400 140V190H0Z', '#a6d884') + pa('M300 146Q330 118 372 122Q392 126 400 132V150H300Z', '#94cc72');
+      s += pa('M338 122L342 96H358L362 122Z', '#c9976b') + pa('M338 98L350 86L362 98Z', '#a9604a') + ln('M350 96L334 80M350 96L366 80M350 96L334 112M350 96L366 112', '#fff6dc', 3);
+      // the cottage: white walls, a thatched roof, blue shutters, flowers painted on the wall; a stork on its nest
+      s += re(150, 132, 76, 34, '#fffdf6') + pa('M140 134L162 108H214L236 134Z', '#e6c574') + pa('M140 134L162 108H170L150 134Z', '#c9a352') + ln('M160 112H216', '#c9a352', 2.5);
+      s += re(158, 140, 14, 14, '#9fd0ea') + re(152, 140, 6, 14, '#4f8fe0') + re(172, 140, 6, 14, '#4f8fe0') + re(204, 140, 14, 14, '#9fd0ea') + re(198, 140, 6, 14, '#4f8fe0') + re(218, 140, 6, 14, '#4f8fe0') + re(184, 146, 12, 20, '#4f8fe0', 'rx="1.500"');
+      [[164, 160, '#ff5a6a'], [210, 160, '#ffd54d'], [190, 138, '#5aa9ff']].forEach(([x, y, c]) => (s += ci(x, y, 3, c) + ci(x, y, 1.2, '#ffd54d')));
+      s += ln('M248 166V104', '#a97b52', 3) + el(248, 102, 14, 5, '#b98d5e') + el(250, 92, 5, 7, '#fff') + ln('M253 88L262 92', '#ff6b4d', 2) + ci(251, 88, 3.5, '#fff') + ln('M249 99V104M252 99V104', '#ff6b4d', 1.2);
+      // the sunflower fields: rows that grow bigger toward us, all of them looking at us
+      for (let r = 0; r < 7; r++) {
+        const y = 170 + r * r * 3.2 + r * 6, rad = 3 + r * 1.6, gap = 10 + r * 5.5;
+        for (let x = (r % 2) * gap * 0.5 - 8; x < 410; x += gap) if (r < 2 || x < 150 || x > 250) s += ln(`M${n(x)} ${n(y + rad)}V${n(y + rad * 3)}`, '#62b25c', Math.max(1, rad * 0.35)) + ci(x, y, rad, '#ffd23f') + ci(x, y, rad * 0.45, '#8a5632');
+      }
+      // the dirt road between the fields
+      s += pa('M184 166Q194 166 196 172Q220 220 262 300H136Q170 220 184 172Z', '#dcbc8f') + pa('M190 172Q200 230 196 300H186Q190 230 188 172Z', '#d3b183');
+      // two big smiling sunflowers
+      const sun = (x, y, R) => {
+        let f = ln(`M${x} ${y + R}V${y + R * 4}`, '#62b25c', R * 0.22) + el(x - R * 0.7, y + R * 2.4, R * 0.6, R * 0.25, '#5cb86b', `transform="rotate(-25 ${x - R * 0.7} ${y + R * 2.4})"`);
+        for (let i = 0; i < 12; i++) f += `<ellipse cx="${x}" cy="${n(y - R * 1.05)}" rx="${n(R * 0.3)}" ry="${n(R * 0.62)}" fill="${i % 2 ? '#ffb52e' : '#ffd23f'}" transform="rotate(${i * 30} ${x} ${y})"/>`;
+        f += ci(x, y, R * 0.62, '#c98a4b') + ci(x - R * 0.22, y - R * 0.1, R * 0.08, '#3a3550') + ci(x + R * 0.22, y - R * 0.1, R * 0.08, '#3a3550') + ln(`M${n(x - R * 0.2)} ${n(y + R * 0.15)}Q${x} ${n(y + R * 0.32)} ${n(x + R * 0.2)} ${n(y + R * 0.15)}`, '#3a3550', R * 0.06) + ci(x - R * 0.38, y + R * 0.12, R * 0.09, '#ffb1c9') + ci(x + R * 0.38, y + R * 0.12, R * 0.09, '#ffb1c9');
+        return f;
+      };
+      s += sun(84, 214, 26) + sun(322, 222, 22);
+      return s;
+    },
   };
   /* the picture fills its card and is cropped to its shape ('slice'), so what matters is drawn in the middle */
   PL.card = function (id, cls) {

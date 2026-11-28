@@ -123,7 +123,7 @@
             { model: live('windmill', { seed: 0 }), s: 'mill+12', lat: 24, face: 'road', pad: 6 },
           ],
           actors: cats.slice(0, 11).concat([
-            { make: live('donkey', { seed: 0 }, 'donkey'), s: 'donkey+12', lat: -6.6, face: 'road', turn: 25 },
+            { make: live('donkey', { seed: 0 }, 'donkey'), s: 'donkey+12', lat: -6.6, face: 'road', turn: -25 },
           ]),
           beats: ['lemons', 'cat', 'oranges', 'basket', 'zig', 'lemons', 'cat', 'bigstar', 'oranges', 'jumpstars'] },
 
