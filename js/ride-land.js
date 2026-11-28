@@ -65,7 +65,7 @@
      light), sun, sunK, el (degrees up), az (degrees from straight ahead; left out: where the sun stands over her
      street), glow, glowK (a warm glow round a low sun), cloud, clouds (0…1: the ring of clouds) }.
    BACKDROPS: { kind: 'mountains' | 'peak' (one) | 'hills' | 'trees' (a tree line) | 'city' (a skyline), dir (degrees
-     from straight ahead, the general way from start to end: + to her right, 180 behind), span (120: degrees wide),
+     from straight ahead, the general way from start to end: + to her left, − to her right, 180 behind), span (120: degrees wide),
      h (metres high, at dist), dist (1500), color, snow (a colour for the caps), snowAt (0.62 of h), haze (0.3: how much
      of the fog's colour is mixed in), n (7: peaks of a range), y (its foot; default base.y), s: [from, to] (shown only
      while she is there) }. They are far and fog-free, and turn with nothing (fixed to the world, around the camera).
