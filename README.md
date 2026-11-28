@@ -114,6 +114,21 @@ It is the place `dino` of "Adding a place": these files are fetched when she rid
 | `js/ride-sky-models.js` | `DU.rideSky.make()`: friendly dinosaurs (T-rex, long-neck, three-horn, stegosaurus, pterodactyl, babies), unicorns, eggs that hatch, sleepy clouds, rainbow rings, hearts, balloons |
 | `js/ride-place-dino.js` | `DU.RIDE_PLACE.dino`: what lies on the road stretch by stretch and what happens when she meets it, the texts, the icon, the arrival sound |
 
+### The airport and Romania
+
+Two places made with the land kit (`js/ride-land*.js`). To the airport she rides from home: a green bike lane between
+fields, then along the runway fence, where a plane rolls beside her and takes off (she can beat it if she rides fast),
+then past planes at their gates to the glass doors of the terminal. Romania is a country she flies to: she starts at a
+small airport, rides a mountain road past a flock of sheep, through a village under tall carved wooden gates, and up a
+green hill into the courtyard of a fairy-tale castle.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-airport-models.js` | `DU.rideScene.airport.make()`: planes (with pilots who wave and lights that blink), the terminal, the control tower, the gates and jet bridges, the runway and its lights, windsocks, the radar, the baggage train, trolleys, signs, the flags of the countries, the people who work there, and her treasures (boarding passes, suitcases, paper planes) |
+| `js/ride-place-airport.js` | `DU.RIDE_PLACE.airport`: the way, the world, the level, the plane race, the texts, the icon, the arrival sound |
+| `js/ride-place-romania-models.js` | `DU.rideScene.romania.make()`: sheep, the shepherd and his dog, geese, the hay cart and its horse, spruces, haystacks, bales, fences, village houses, the carved gates, a well, the castle, painted eggs |
+| `js/ride-place-romania.js` | `DU.RIDE_PLACE.romania`: the way, the world, the level, the texts, the icon, the arrival sound (it also needs the airport's models for the airport she lands at) |
+
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
 The font is Fredoka (SIL Open Font License), bundled in `fonts/` so the game loads nothing from other sites.
