@@ -52,7 +52,7 @@
     /* a zigzag of stars that ends on an orange */
     oranges(s, h) { const a = h.kit.lane(), b = h.kit.other(a); h.kit.zig(s + 2, 4, 1.3); h.treasure(C.make('orange', { seed: n++ }), s + 18, b, 'heart'); },
     /* a cat crosses the road ahead of her; if she comes too close it hops aside */
-    cat(s, h) { const sd = h.kit.side(); h.crosser(C.make('cat', { mode: 'sit', seed: n++ }), s + 13, sd, { kind: 'cat', speed: 1.5, cry: meow(h.api), sorry: 'מיאו! סליחה!' }); h.kit.line(s + 3, 3, 0); },
+    cat(s, h) { const sd = h.kit.side(); h.crosser(C.make('cat', { mode: 'sit', seed: n++, size: 1.15 }), s + 13, sd, { kind: 'cat', speed: 1.5, cry: meow(h.api), sorry: 'מיאו! סליחה!' }); h.kit.line(s + 3, 3, 0); },
     /* a basket of lemons left on the road: soft, hop over it (the stars are above it) */
     basket(s, h) { const l = h.kit.lane(); h.kit.line(s + 1, 2, l); h.obstacle(C.make('basket', { seed: n++ }), s + 11, l, 'basket'); h.kit.arc(s + 11, l); h.hint(s + 1, 'jump'); },
     /* a beach ball rolled onto the boardwalk */
@@ -64,7 +64,8 @@
     who = []; n = 0;
     const cats = [], flamingos = [];
     // the cats of the village that answer her bell: on doorsteps and by the road, every 34 m, sides taking turns
-    for (let k = 0; k < 11; k++) cats.push({ make: live('cat', { seed: 10 + k, mode: ['sit', 'loaf', 'sun'][k % 3] }, 'cat'), s: 'village+' + (24 + k * 34), lat: (k % 2 ? 1 : -1) * (5.5 + (k % 3) * 0.35), face: 'road', turn: (k % 2 ? 1 : -1) * 25 });
+    // (a little bigger than the cats of the street at home, so she sees them from the saddle among the houses)
+    for (let k = 0; k < 11; k++) cats.push({ make: live('cat', { seed: 10 + k, mode: ['sit', 'loaf', 'sun'][k % 3], size: 1.2 }, 'cat'), s: 'village+' + (24 + k * 34), lat: (k % 2 ? 1 : -1) * (5.5 + (k % 3) * 0.35), face: 'road', turn: (k % 2 ? 1 : -1) * 25 });
     // two cats by the airport and one on the boardwalk: Cyprus has cats everywhere
     cats.push({ make: live('cat', { seed: 30, mode: 'sit', variant: 'ginger' }, 'cat'), s: 24, lat: 5.6, face: 'road', turn: -30 }, { make: live('cat', { seed: 31, mode: 'loaf', variant: 'white' }, 'cat'), s: 40, lat: -5.8, face: 'road' }, { make: live('cat', { seed: 32, mode: 'sun', variant: 'calico' }, 'cat'), s: 'kiosk+20', lat: -5.4, face: 'road' });
     // the flamingos of the lagoon, some feeding and some standing tall; on the water (onWater: stand at the pond's level)
@@ -111,8 +112,8 @@
             { model: still('house'), every: 15, lat: 12.5, face: 'road', variants: 4, jitter: 0.1 },
             { model: still('wall', { len: 8 }), every: 15, offset: 7.5, lat: 7.6, face: 'road', variants: 3, jitter: 0 },
             { model: still('wall', { len: 8, gate: true }), every: 30, offset: 0, lat: 7.6, face: 'road', variants: 2, jitter: 0 },
-            { model: still('cat', { mode: 'sun' }), every: 15, offset: 9.5, lat: 7.6, y: 1.43, face: 'road', turn: 90, variants: 3, gaps: 0.45, jitter: 0.4 },
-            { model: still('cat', { mode: 'loaf' }), every: 30, offset: 5, lat: 7.6, y: 1.43, face: 'road', variants: 3, seed: 3, gaps: 0.5, jitter: 0.6 },
+            { model: still('cat', { mode: 'sun', size: 1.2 }), every: 15, offset: 9.5, lat: 7.6, y: 1.43, face: 'road', turn: 90, variants: 3, gaps: 0.45, jitter: 0.4 },
+            { model: still('cat', { mode: 'loaf', size: 1.2 }), every: 30, offset: 5, lat: 7.6, y: 1.43, face: 'road', variants: 3, seed: 3, gaps: 0.5, jitter: 0.6 },
             { model: still('citrus', { fruit: 'lemon' }), every: 30, offset: 4, lat: 9.8, variants: 2 },
             { model: still('citrus', { fruit: 'orange' }), every: 30, offset: 19, lat: 9.8, variants: 2 },
             { model: still('olive'), per: 3, lat: [24, 60], variants: 2 },
