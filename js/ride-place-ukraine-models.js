@@ -39,6 +39,15 @@
     M4 = new T.Matrix4(); Q4 = new T.Quaternion(); E4 = new T.Euler(); P3 = new T.Vector3(); S3 = new T.Vector3();
   }
   U.resetModels = function () { GEO = {}; MAT = {}; TEX = {}; };
+  /* at the end of a ride: free the cached geometries, materials and textures on the GPU (they stay cached and are set up
+     again when used). Each renderer listens for their dispose; one that is never disposed (a geometry the kit's
+     scatter draws instanced, a material a collected treasure cloned away from the scene) would keep the renderer of
+     every ended ride alive. */
+  U.release = function () {
+    Object.keys(GEO).forEach((k) => { if (GEO[k] && GEO[k].dispose) GEO[k].dispose(); });
+    Object.keys(MAT).forEach((k) => MAT[k].dispose());
+    Object.keys(TEX).forEach((k) => TEX[k].dispose());
+  };
 
   /* ---------- colours of the place ---------- */
   const INK = '#3b3560', BLUSH = '#ffb1c9', CREAM = '#fff6dc', WHITE = '#ffffff';

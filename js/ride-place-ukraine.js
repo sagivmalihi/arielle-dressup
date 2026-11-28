@@ -147,8 +147,8 @@
             // the wooden bridge: the kit draws the deck of a 'bridge' piece; ours adds the rails with their flower boxes
             // and the piles in the water (deck: false). It runs along z: face 'along' lays it along the way
             { model: live('bridge', { span: 46, deck: false, depth: 3 }), s: 'bridge+23', lat: 0, face: 'along', pad: 0 },
-            { model: live('rowboat', { seed: 0 }), s: 'bridge-8', lat: -16, face: 60, float: true, bob: 0, pad: 0 },
-            { model: live('rowboat', { seed: 1 }), s: 'bridge+12', lat: 19, face: 200, float: true, bob: 0, pad: 0 },
+            { model: live('rowboat', { seed: 0 }), s: 'bridge+14', lat: -16, face: 60, float: true, bob: 0, pad: 0 },
+            { model: live('rowboat', { seed: 1 }), s: 'bridge+32', lat: 19, face: 200, float: true, bob: 0, pad: 0 },
             { model: live('windmill', { seed: 0 }), s: 'mills+20', lat: 34, face: 'road', pad: 6 },
             { model: live('windmill', { seed: 1 }), s: 'mills+60', lat: 50, face: 'road', pad: 6 },
             { model: live('windmill', { seed: 2 }), s: 'mills+40', lat: -44, face: 'road', pad: 6 },
@@ -171,7 +171,7 @@
           ]),
           beats: ['line', 'zig', 'wreath', 'jumpstars', 'heart', 'line', 'gem'] },
       ],
-      water: [{ kind: 'river', pts: [['bridge-70', -130], ['bridge+23', 0], ['bridge+110', 140]], w: 30, drop: 3, flow: 0.4 }],
+      water: [{ kind: 'river', pts: [['bridge-40', -150], ['bridge+23', 0], ['bridge+86', 160]], w: 36, bank: 4.5, drop: 3, flow: 0.4 }],
       backdrops: [{ kind: 'hills', dir: 0, span: 200, h: 40, color: '#a9cf92', dist: 1300 }, { kind: 'trees', dir: 150, span: 60, h: 18, color: '#8fbf7a', dist: 900 }],
       things: [
         // the little airfield where she lands: the gate over the road (she rides through it: +2 stars) and the flag
@@ -200,7 +200,9 @@
       build(kit) {
         arrived = false;
         who = who.filter((w) => w.obj.parent === kit.root); // (the animals of an earlier ride are gone with its world)
-        return { dispose() { who = []; } };
+        // when the world is freed: let go of this ride, and of the cached materials whose dispose listeners would keep
+        // its renderer (ours, and those of the game's stars and gems, which a collected treasure clones away)
+        return { dispose() { who = []; if (U.release) U.release(); if (DU.rideModels && DU.rideModels.reset) DU.rideModels.reset(); } };
       },
       /* the children of the green cheer as she arrives */
       update(dt, api) {

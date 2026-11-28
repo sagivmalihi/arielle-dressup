@@ -35,6 +35,14 @@
      (the list keeps only those of the ride that is on: see build) */
   let who = [], KIT = null;
   const live = (kind, opts, tag) => () => { const m = C.make(kind, opts); if (tag) who.push({ tag, obj: m }); return m; };
+  /* when the world of a ride is freed: let go of this ride, and of the cached materials whose dispose listeners would
+     keep its renderer (ours, and those of the game's stars and gems, which a collected treasure clones away from the
+     scene) */
+  function endOfRide() {
+    KIT = null; who = [];
+    if (C.release) C.release();
+    if (DU.rideModels && DU.rideModels.reset) DU.rideModels.reset();
+  }
   /* the height of the ground under an object of the world (the kit of the ride that is on) */
   const groundUnder = (obj) => (KIT ? KIT.groundAt(obj.position.x, obj.position.z) : obj.position.y);
 
@@ -198,7 +206,7 @@
     spec.build = function (kit) {
       KIT = kit; arrived = false;
       who = who.filter((w) => w.obj.parent === kit.root); // (the animals of an earlier ride are gone with its world)
-      return { dispose() { KIT = null; who = []; } };
+      return { dispose: endOfRide };
     };
     return spec;
   };
