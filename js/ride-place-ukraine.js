@@ -131,7 +131,7 @@
           beats: ['wreaths', 'geese', 'zig', 'wreath', 'pumpkin', 'line', 'wreaths', 'geese', 'bigstar', 'jumpstars'] },
 
         { id: 'river', name: 'הנהר', sky: { base: 'day', far: 520 }, road: 'asphalt',
-          path: [{ go: 50, rise: -7 }, { r: 140, turn: 20, rise: -2 }, { go: 46, road: { kind: 'bridge', rails: false }, mark: 'bridge' }, { go: 40, rise: 6 }, { r: 120, turn: -30, rise: 4, mark: 'mills' }, { go: 60, mark: 'green' }, { go: 50 }],
+          path: [{ go: 50, rise: -7 }, { r: 140, turn: 20, rise: -2 }, { go: 46, road: { kind: 'bridge', rails: false }, mark: 'bridge' }, { go: 40, rise: 6 }, { r: 120, turn: -30, rise: 4, mark: 'mills' }, { go: 60, mark: 'green', road: 'dirt' }, { go: 50, road: 'dirt' }],
           // the river valley: down to the water and up again; the hill of the windmills rises on her right
           land: { ground: ['#a6d884', '#94cc72'], verge: '#b4de92', left: { slope: 0.05, reach: 50 }, right: { slope: 0.12, roll: 2, reach: 70 }, width: 150 },
           scatter: [

@@ -114,6 +114,18 @@ It is the place `dino` of "Adding a place": these files are fetched when she rid
 | `js/ride-sky-models.js` | `DU.rideSky.make()`: friendly dinosaurs (T-rex, long-neck, three-horn, stegosaurus, pterodactyl, babies), unicorns, eggs that hatch, sleepy clouds, rainbow rings, hearts, balloons |
 | `js/ride-place-dino.js` | `DU.RIDE_PLACE.dino`: what lies on the road stretch by stretch and what happens when she meets it, the texts, the icon, the arrival sound |
 
+### Cyprus and Ukraine
+
+Two countries she flies to and rides through with her bike, made with the land kit (`js/ride-land*.js`): each one is
+a plan (one spec for `DU.rideLand.place`) and a file of models drawn in code.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-cyprus.js` | Cyprus, the free country: from the little airport along a coast road over a turquoise sea (sailing boats, the great rock, gulls, oleanders, palms), up through a white village (blue doors, bougainvillea, lemon and orange trees, a donkey, a stone windmill, cats everywhere, one crossing now and then), down to the beach (umbrellas, sandcastles, a lagoon of flamingos, a sea turtle), and the ice-cream stand at the end. Cats meow, flamingos lift their heads and the donkey brays when she rings |
+| `js/ride-place-cyprus-models.js` | `DU.rideScene.cyprus.make(kind)` / `.still(kind)`: the cats (sitting, loaf, in the sun, walking), flamingos, gulls, the turtle, the donkey, lemons and oranges, the trees, the houses, walls and windmill, boats and the rock, the beach, the airport gate |
+| `js/ride-place-ukraine.js` | Ukraine: from a little airfield through endless sunflower fields that look at her, a village of thatched cottages (storks on their nests, geese that cross the road with a honk, wreaths of flowers to collect), over the river on a wooden bridge, past the windmills to the village green with its arch of flowers and the round bread. Storks clap their beaks and the nearest sunflowers turn to her when she rings |
+| `js/ride-place-ukraine-models.js` | `DU.rideScene.ukraine.make(kind)` / `.still(kind)`, and `.liteGeo(kind)`: flowers of 9 to 32 triangles drawn by the thousand (sunflowers, wheat, poppies, cornflowers); storks, geese, sunflowers with faces, the cottages, fences with clay jugs, cherry trees, haystacks, bees, the bridge, windmills, villagers in embroidered shirts, the flower arch and the table with the round bread |
+
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
 The font is Fredoka (SIL Open Font License), bundled in `fonts/` so the game loads nothing from other sites.
