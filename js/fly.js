@@ -6,7 +6,7 @@
    Under the board lies her passport: a row of seven stamps, each inked once she has ridden in that country
    (DU.places.stamped). She stands in the hall with her suitcase.
    The flight: she waves from the window of the plane, her bike flies in the hold, and on a little map the plane
-   crosses from home to the country along a dotted line. A tap anywhere lands at once. Then the ride of the
+   crosses from Israel (her house on the shore) to the country along a dotted line. A tap anywhere lands at once. Then the ride of the
    country starts (the caller's onLand), through the usual loading card.
 
      DU.fly.open({ host, state, bike, buy(place, onBought), toast(text), onExit(), onLand(id) }) → DU.fly.live
@@ -322,7 +322,7 @@
           <div class="fl-bubble"><span>גם האופניים טסים!</span></div>
         </div>
         <div class="fl-map">${mapSvg(p.id, u)}
-          <span class="fl-pin from" style="left:${pct(R.a[0], 300)};top:${pct(R.a[1], 150)}">${ico('home')}<b>הבית</b></span>
+          <span class="fl-pin from" style="left:${pct(R.a[0], 300)};top:${pct(R.a[1], 150)}">${ico('home')}<b>ישראל</b></span>
           <span class="fl-pin dest" style="left:${pct(R.b[0], 300)};top:${pct(R.b[1], 150)}">${PLC.flag(p.id)}<b>${esc(p.name)}</b></span>
         </div>
         <button class="round-btn fl-quit" data-fl="home" aria-label="הביתה">${ico('home')}</button>
