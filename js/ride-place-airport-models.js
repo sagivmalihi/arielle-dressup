@@ -612,9 +612,18 @@
     let rotor = null;
     if (!dome) {
       rotor = mk('radarDish', () => {
-        const dish = K.g(new T.CylinderGeometry(5.4, 5.4, 3.4, 9, 2, true, -0.62, 1.24), '#ff9d4d', 0, 2.9, -4.6, 0.12, 0, 0, 1, 1, 1, true);
-        paintWhere(dish, (x, y) => (Math.floor((x + 9) / 0.78) % 2 ? WHITE : null));
-        return [dish, gc(0.22, 0.3, 1.3, 6, STEEL, 0, 0.65, 0), gb(7.0, 0.16, 0.16, WHITE, 0, 4.62, 0.52), gb(7.0, 0.16, 0.16, WHITE, 0, 1.2, 0.95), tube([0, 1.3, 0.6], [0, 2.9, 3.4], 0.07, STEEL, 4), gs('#ff6b6b', 0, 2.95, 3.5, 0.26), gb(0.6, 0.5, 0.9, STEEL, 0, 1.1, 0.3)];
+        // the reflector: a wide sheet curved across and a little from top to bottom, its hollow to +Z, in stripes of orange and white
+        const NX = 10, NY = 3, W = 7.2, Hd = 2.8, pos = [], col = [], c = new T.Color();
+        const pt = (i, j) => { const a = (i / NX - 0.5) * (W / 6.2), v = j / NY - 0.5; return [Math.sin(a) * 6.2, 2.9 + v * Hd, 0.6 - (1 - Math.cos(a)) * 6.2 - v * v * 1.1 + v * 0.35]; };
+        for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+          const a = pt(i, j), b = pt(i + 1, j), d = pt(i + 1, j + 1), e = pt(i, j + 1);
+          c.set(i % 2 ? WHITE : '#ff9d4d');
+          [a, b, d, a, d, e].forEach((p) => { pos.push(p[0], p[1], p[2]); col.push(c.r, c.g, c.b); });
+        }
+        const dish = new T.BufferGeometry();
+        dish.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); dish.setAttribute('color', new T.Float32BufferAttribute(col, 3)); dish.computeVertexNormals();
+        const rim = (j) => { const p = []; for (let i = 0; i <= NX; i += 2) p.push(pt(i, j)); return sweep(p, p.map(() => 0.09), WHITE, 5, 2); };
+        return [dish, rim(0), rim(NY), gc(0.22, 0.3, 1.3, 6, STEEL, 0, 0.65, 0), gb(0.5, 1.9, 0.3, STEEL, 0, 2.0, 0.1), tube([0, 2.4, 0.4], [0, 2.9, 3.2], 0.07, STEEL, 4), tube([0, 1.6, 0.4], [0, 2.9, 3.2], 0.07, STEEL, 4), gs('#ff6b6b', 0, 2.95, 3.35, 0.26)];
       }, twoSided());
       rotor.position.y = 6.3; grp.add(rotor);
     }
@@ -654,7 +663,8 @@
      both ends and its number (opts.num, the end she rides towards; the other end gets the opposite one). */
   MAKERS.runway = function (grp, u, o) {
     const L = o.len || 420, W = o.w || 30, num = o.num === undefined ? 26 : o.num, other = (num + 18) % 36 || 36, key = 'runway' + L + '_' + W + '_' + num;
-    const q = (x0, z0, x1, z1) => { const g = new T.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0)); g.rotateX(-PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); return g; };
+    // (long quads are cut every 25 m: a huge triangle that reaches far behind the camera is clipped badly on some GPUs)
+    const q = (x0, z0, x1, z1) => { const g = new T.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0), 1, Math.max(1, Math.round(Math.abs(z1 - z0) / 25))); g.rotateX(-PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2); return g; };
     grp.add(mk(key + 'a', () => [K.paint(q(-W / 2 - 3, -L / 2 - 8, W / 2 + 3, L / 2 + 8), '#7d8696'), K.paint(q(-W / 2, -L / 2, W / 2, L / 2).translate(0, 0.02, 0), ASPHALT)], groundMat(1)));
     grp.add(mk(key + 'b', () => {
       const parts = [], w = (g) => parts.push(K.paint(g.translate(0, 0.05, 0), '#f7f3ea'));
@@ -665,7 +675,8 @@
         [-1, 1].forEach((s) => w(q(s * W * 0.2 - 1.4, e * (L / 2 - 78), s * W * 0.2 + 1.4, e * (L / 2 - 100))));
         // the number: it reads from the end it stands at
         const n = e < 0 ? num : other, ds = String(n < 10 ? '0' + n : n).split('');
-        ds.forEach((d, k) => SEG7[d].split('').forEach((sg) => { const r = SEGS[sg], sc = 2.6, cx = (k - 0.5) * 6.4 * -e, cz = e * (L / 2 - 40); w(q(cx + (r[0] - r[2] / 2) * sc * -e, cz + (r[1] - r[3] / 2) * sc * -e, cx + (r[0] + r[2] / 2) * sc * -e, cz + (r[1] + r[3] / 2) * sc * -e)); }));
+        // (a pilot who lands there looks along −e·z: its right hand is +e·x, and the top of the digits is towards the far end)
+        ds.forEach((d, k) => SEG7[d].split('').forEach((sg) => { const r = SEGS[sg], sc = 2.6, cx = (k - 0.5) * 6.4 * e, cz = e * (L / 2 - 40); w(q(cx + (r[0] - r[2] / 2) * sc * e, cz + (r[1] - r[3] / 2) * sc * -e, cx + (r[0] + r[2] / 2) * sc * e, cz + (r[1] + r[3] / 2) * sc * -e)); }));
       });
       return parts;
     }, groundMat(2)));
@@ -691,9 +702,10 @@
     u.update = function (dt, t) {
       const head = ((t * 9 + ph * 7) % (n + 6)) - 3;
       for (let i = 0; i < n; i++) {
-        const d = i - head, k = chase ? 0.42 + 0.58 * Math.max(0, 1 - (d * d) / 3.2) : 0.85 + 0.15 * Math.sin(t * 2 + i);
-        for (let j = 0; j < per; j++) lc.setXYZ(i * per + j, base.r * k, base.g * k, base.b * k);
-        pc[i * 3] = base.r * k * k; pc[i * 3 + 1] = base.g * k * k; pc[i * 3 + 2] = base.b * k * k;
+        // (a lamp is never dim: in daylight a dark lamp reads as a hole; the wave only makes it shine brighter)
+        const d = i - head, k = chase ? 0.78 + 0.22 * Math.max(0, 1 - (d * d) / 3.2) : 0.9 + 0.1 * Math.sin(t * 2 + i), g = chase ? 0.25 + 0.75 * Math.max(0, 1 - (d * d) / 3.2) : 0.6;
+        for (let j = 0; j < per; j++) lc.setXYZ(i * per + j, Math.min(1, base.r * k + 0.12), Math.min(1, base.g * k + 0.12), Math.min(1, base.b * k + 0.12));
+        pc[i * 3] = base.r * g; pc[i * 3 + 1] = base.g * g; pc[i * 3 + 2] = base.b * g;
       }
       lc.needsUpdate = true; pg.attributes.color.needsUpdate = true;
     };
@@ -1067,20 +1079,20 @@
     m.scale.setScalar(1.3);
     collectible(grp, u, Object.assign({ value: 3 }, o), m, '#ffe9c0', 0.7, seed);
   };
-  /* a paper plane: it does not turn, it glides (the ride carries it across the road). opts.y */
+  /* a paper plane folded from coloured paper: it does not turn, it glides (the ride carries it across the road). opts.y */
   MAKERS.paperplane = function (grp, u, o, rnd, seed) {
-    const col = ['#ff8fc0', '#7de3e0', '#ffd54d', '#b99cff'][seed % 4];
+    const col = ['#ff8fc0', '#4fc9c9', '#ffc94d', '#b99cff'][seed % 4], keel = shade(col, 0.86);
     const m = new T.Mesh(geo('paper' + col, () => {
-      const N = [0, 0.02, 0.55], T0 = [0, 0.02, -0.45], K0 = [0, -0.16, -0.4], parts = [];
+      const N = [0, 0.02, 0.55], K0 = [0, -0.16, -0.4], parts = [];
       [1, -1].forEach((s) => {
         const W = [s * 0.42, 0.1, -0.45], M = [s * 0.07, 0.02, -0.45], fl = (c, a, b, d) => parts.push(s > 0 ? face(c, a, b, d) : face(c, a, d, b));
-        fl('#ffffff', N, M, W); fl(col, N, [s * 0.3, 0.085, -0.45], W); // the wing, and the coloured stripe along its edge (a hair above it)
-        fl('#e8eef8', N, K0, M);
+        fl(col, N, M, W); fl(WHITE, N, [s * 0.33, 0.088, -0.45], W); // the wing, and a white edge where the paper was folded (a hair above it)
+        fl(keel, N, K0, M);
       });
       parts[1].translate(0, 0.004, 0); parts[4].translate(0, 0.004, 0);
       return K.merge(parts);
-    }), MAT.paper || (MAT.paper = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: new T.Color('#8fa8d8'), emissiveIntensity: 0.22 })));
-    m.scale.setScalar(1.25);
+    }), MAT.paper || (MAT.paper = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, emissive: new T.Color('#ffffff'), emissiveIntensity: 0.18 })));
+    m.scale.setScalar(1.5);
     collectible(grp, u, Object.assign({ glide: true, y: 1.15, value: 3 }, o), m, '#ffffff', 0.74, seed);
   };
 
