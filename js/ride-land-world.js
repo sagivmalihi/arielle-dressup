@@ -31,7 +31,7 @@
              add(obj, s, update)                                 any Object3D of its own, hidden beyond the fog
              paint(s0, s1, lat0, lat1, colour, up)               a flat strip on the ground (a runway's stripes, a bed)
              own(material), ownG(geometry)                       freed with the world }
-     mat: 'lam' (lit by the sun, the default) or 'lit' (glowing: ignores the light).
+     mat: 'lam' (lit by the sun, the default), 'lit' (glowing: ignores the light), or a material of the place's own.
 
    On a way that starts at home the real city is built up to a line across her street (DU.rideWorld.home), its sky is
    replaced by ours (in the same colours), and it is switched off once it is behind the fog. */
@@ -80,7 +80,7 @@
   function roadDef(v) {
     if (roadCache.has(v)) return roadCache.get(v);
     const o = typeof v === 'string' ? { kind: v } : Object.assign({}, v);
-    const r = Object.assign({}, L.ROAD[o.kind] || L.ROAD.asphalt, o);
+    const r = Object.assign({}, L.ROAD[o.kind] || L.ROAD.asphalt, o.kind === 'bridge' && o.style === 'stone' ? { col: '#ddd2bb', col2: '#d0c4aa' } : {}, o);
     if (!L.ROAD[r.kind]) r.kind = 'asphalt';
     roadCache.set(v, r);
     return r;
@@ -170,7 +170,7 @@
     const LAND0 = { ground: ['#9fd77f', '#8ccb6c'], verge: null, slope: 0, roll: 0, reach: 60, bank: 1.6, width: 140, earth: '#c9a77e', sand: '#ecdcae', bed: '#b8a98a' };
     const landOf = (z) => {
       const d = Object.assign({}, LAND0, spec.land || {}, z.def.land || {});
-      const side = (o) => ({ slope: o && o.slope !== undefined ? o.slope : d.slope, roll: o && o.roll !== undefined ? o.roll : d.roll, reach: o && o.reach !== undefined ? o.reach : d.reach });
+      const side = (o) => ({ slope: o && o.slope !== undefined ? o.slope : d.slope, roll: o && o.roll !== undefined ? o.roll : d.roll, reach: o && o.reach !== undefined ? o.reach : d.reach, width: o && o.width !== undefined ? o.width : d.width });
       return { gA: C(d.ground[0]), gB: C(d.ground[1] || d.ground[0]), verge: C(d.verge || d.ground[0]), earth: C(d.earth), sand: C(d.sand), bed: C(d.bed), bank: d.bank, width: d.width, L: side(d.left), R: side(d.right) };
     };
     const LANDS = ZONES.map(landOf);
@@ -182,17 +182,18 @@
       return [i, i, 0];
     }
     /* per sample: the land around it */
-    const LP = { slL: new Float32Array(NS), slR: new Float32Array(NS), roL: new Float32Array(NS), roR: new Float32Array(NS), reL: new Float32Array(NS), reR: new Float32Array(NS), bank: new Float32Array(NS), wid: new Float32Array(NS), col: [] };
+    const LP = { slL: new Float32Array(NS), slR: new Float32Array(NS), roL: new Float32Array(NS), roR: new Float32Array(NS), reL: new Float32Array(NS), reR: new Float32Array(NS), bank: new Float32Array(NS), wiL: new Float32Array(NS), wiR: new Float32Array(NS), col: [] };
     let WMAX = 0;
     for (let i = 0; i < NS; i++) {
       const [a, b, t] = blendAt(S0 + i * 2), A = LANDS[a], B = LANDS[b];
       LP.slL[i] = lerp(A.L.slope, B.L.slope, t); LP.slR[i] = lerp(A.R.slope, B.R.slope, t);
       LP.roL[i] = lerp(A.L.roll, B.L.roll, t); LP.roR[i] = lerp(A.R.roll, B.R.roll, t);
       LP.reL[i] = lerp(A.L.reach, B.L.reach, t); LP.reR[i] = lerp(A.R.reach, B.R.reach, t);
-      LP.bank[i] = lerp(A.bank, B.bank, t); LP.wid[i] = lerp(A.width, B.width, t);
+      LP.bank[i] = lerp(A.bank, B.bank, t); LP.wiL[i] = lerp(A.L.width, B.L.width, t); LP.wiR[i] = lerp(A.R.width, B.R.width, t);
       LP.col[i] = { gA: mix(A.gA, B.gA, t), gB: mix(A.gB, B.gB, t), verge: mix(A.verge, B.verge, t), earth: mix(A.earth, B.earth, t), sand: mix(A.sand, B.sand, t), bed: mix(A.bed, B.bed, t) };
-      WMAX = Math.max(WMAX, LP.wid[i]);
+      WMAX = Math.max(WMAX, LP.wiL[i], LP.wiR[i]);
     }
+    const widAt = (s, lat) => { const i = sIdx(s); return lat < 0 ? LP.wiL[i] : LP.wiR[i]; }; // how far the land reaches on that side
     const base = Object.assign({ y: hm ? -1 : -1.5, color: null, water: false }, spec.base || {});
     const BASE_Y = base.y;
 
@@ -285,7 +286,7 @@
         const dd = al - verge, ds = dd < 4 ? (dd * dd) / 8 : dd - 2, slope = right ? LP.slR[i] : LP.slL[i], reach = right ? LP.reR[i] : LP.reL[i], roll = right ? LP.roR[i] : LP.roL[i];
         h = ry - SINK - (R.drop || 0) * smooth(dd / 3) + slope * Math.min(ds, reach) + (roll ? roll * noise(x, z) * smooth(dd / 14) : 0);
       }
-      const W = LP.wid[i];
+      const W = right ? LP.wiR[i] : LP.wiL[i];
       if (d > W - 50) h = lerp(h, BASE_Y, smooth((d - (W - 50)) / 50));
       for (let k = 0; k < patches.length; k++) {
         const p = patches[k];
@@ -310,6 +311,7 @@
       const x = GX0 + (v % NX) * CELL, z = GZ0 + Math.floor(v / NX) * CELL;
       if (ahead(x, z) < -CELL * 2) continue;
       HV[v] = groundH(x, z, DS[v], DL[v], DD[v], hq); WET[v] = hq.wet;
+      if (base.water && BASE_Y - HV[v] > WET[v]) WET[v] = BASE_Y - HV[v]; // (under the sea of base.water: wet too)
       inLand[v] = 1;
     }
     /* the ground anywhere (between the points of the grid, the way the triangles lie) */
@@ -380,7 +382,13 @@
     const MATS = { lam, lit, road: roadMat };
     const soups = {}; // 'chunk|material' → Soup
     const chunkOf = (s) => clamp(Math.floor((s - S0) / CHUNK), 0, 999);
-    const soupAt = (s, mat) => { const k = chunkOf(s) + '|' + (mat || 'lam'); return soups[k] || (soups[k] = new Soup()); };
+    /* mat: 'lam' · 'lit' · 'road', or a material of the place's own (merged per 120 m like the others) */
+    const soupAt = (s, mat) => {
+      let name = mat || 'lam';
+      if (mat && mat.isMaterial) { name = 'own' + mat.id; if (!MATS[name]) { MATS[name] = mat; if (owned.mats.indexOf(mat) < 0) own(mat); } }
+      const k = chunkOf(s) + '|' + name;
+      return soups[k] || (soups[k] = new Soup());
+    };
 
     /* ---------- the ground, merged per 120 m ---------- */
     const groundChunks = {}; // chunk → { pos, nor, col, idx, map }
@@ -432,7 +440,7 @@
       for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
         const v00 = j * NX + i, v10 = v00 + 1, v01 = v00 + NX, v11 = v01 + 1;
         if (!inLand[v00] || !inLand[v10] || !inLand[v01] || !inLand[v11]) continue;
-        const near = Math.min(DD[v00] - LP.wid[sIdx(DS[v00])], DD[v10] - LP.wid[sIdx(DS[v10])], DD[v01] - LP.wid[sIdx(DS[v01])], DD[v11] - LP.wid[sIdx(DS[v11])]);
+        const near = Math.min(DD[v00] - widAt(DS[v00], DL[v00]), DD[v10] - widAt(DS[v10], DL[v10]), DD[v01] - widAt(DS[v01], DL[v01]), DD[v11] - widAt(DS[v11], DL[v11]));
         if (near > 0) continue; // beyond the land: the far ground shows there
         const ring = [v00, v01, v11, v10]; // counter-clockwise seen from above
         const G = chunkFor(ring.reduce((a, b) => (DD[a] < DD[b] ? a : b)));
@@ -531,16 +539,20 @@
           side(soup, a, b, -HALF - 0.15, 0.03, -dh, bm); side(soup, a, b, HALF + 0.15, 0.03, -dh, bm);
           if (k === 'bridge') band(soup, b, a, -HALF - 0.15, HALF + 0.15, -dh, -dh, shade(bm, 0.8)); // its belly
           const rc = C(R.rail), ry = a.ry, railH = k === 'bridge' ? 1.05 : 0.9;
-          [-1, 1].forEach((sd) => {
+          if (R.rails !== false) [-1, 1].forEach((sd) => {
             const l = sd * (HALF + 0.08), m = at(s + 1, l, 0, {});
             deco.add(BOX, m.x, m.y + railH, m.z, ry, 0.09, 0.09, 2.02, rc);
             if (k === 'bridge') deco.add(BOX, m.x, m.y + railH * 0.52, m.z, ry, 0.06, 0.06, 2.02, shade(rc, 0.9));
             if (Math.round(s) % 4 === 0 || k === 'bridge') { const p = at(s, l, 0, {}); deco.add(BOX, p.x, p.y + railH / 2 - (k === 'bridge' ? 0 : 0.2), p.z, ry, 0.14, railH + (k === 'bridge' ? 0 : 0.4), 0.14, shade(rc, 0.85)); }
           });
         } else if (k === 'bridge') { // a stone bridge: paving, low walls
-          band(soup, a, b, -HALF, HALF, 0.03, 0.03, tile ? c1 : c2);
           const st = C(R.side || '#cbbca0');
-          [-1, 1].forEach((sd) => { const i0 = sd * HALF, i1 = sd * (HALF + 0.5); side(soup, a, b, i0, 0.95, 0.03, st, -sd); side(soup, a, b, i1, 0.95, -R.h, shade(st, 0.92), sd); if (sd > 0) band(soup, a, b, i0, i1, 0.95, 0.95, C(R.top || '#ddd0b6')); else band(soup, a, b, i1, i0, 0.95, 0.95, C(R.top || '#ddd0b6')); });
+          band(soup, a, b, -HALF, HALF, 0.03, 0.03, tile ? c1 : c2);
+          if (R.rails === false) { // the bare deck, its edge stones and sides: the place puts its own railing on it
+            band(soup, a, b, -HALF - 0.5, -HALF, 0.03, 0.03, C(R.top || '#ddd0b6')); band(soup, a, b, HALF, HALF + 0.5, 0.03, 0.03, C(R.top || '#ddd0b6'));
+            [-1, 1].forEach((sd) => side(soup, a, b, sd * (HALF + 0.5), 0.03, -R.h, shade(st, 0.92), sd));
+          }
+          else [-1, 1].forEach((sd) => { const i0 = sd * HALF, i1 = sd * (HALF + 0.5); side(soup, a, b, i0, 0.95, 0.03, st, -sd); side(soup, a, b, i1, 0.95, -R.h, shade(st, 0.92), sd); if (sd > 0) band(soup, a, b, i0, i1, 0.95, 0.95, C(R.top || '#ddd0b6')); else band(soup, a, b, i1, i0, 0.95, 0.95, C(R.top || '#ddd0b6')); });
           band(soup, b, a, -HALF - 0.5, HALF + 0.5, -R.h, -R.h, shade(st, 0.75));
         } else if (k === 'wall') {
           // flagstones, a parapet on each side with merlons on top, and the face of the wall all the way down
@@ -640,12 +652,19 @@
       if (typeof face === 'number') return along + face * RAD;
       return along;
     }
+    /* the level of the water at x, z: a stream or a pond there, else the sea of base.water, else the ground */
+    function waterY(x, z) { const w = waters.length ? waterAt(x, z) : null; if (w) return w.level; const g = groundAt(x, z); return base.water ? Math.max(g, BASE_Y) : g; }
+    /* something afloat rocks gently (def.bob: how much; 0 = still) */
+    function bobber(obj, def, inner) {
+      const y0 = obj.position.y, a = def.bob === undefined ? 0.05 : def.bob, ph = obj.position.x * 0.37 + obj.position.z * 0.11, rz = obj.rotation.z;
+      return (dt, t) => { if (inner) inner(dt, t); obj.position.y = y0 + Math.sin(t * 1.3 + ph) * a; obj.rotation.z = rz + Math.sin(t * 1.1 + ph) * a * 0.5; };
+    }
     /* put an Object3D down: s along, lat to the right; on the road (|lat| < half + 0.6) it stands on the road, elsewhere
        on the ground there; y lifts it */
-    function placeObj(obj, s, lat, y, face, turn) {
+    function placeObj(obj, s, lat, y, face, turn, float) {
       const q = at(s, lat || 0, 0, {});
       const onRoad = Math.abs(lat || 0) < HALF + 0.6;
-      obj.position.set(q.x, (onRoad ? q.y : groundAt(q.x, q.z)) + (y || 0), q.z);
+      obj.position.set(q.x, (float ? waterY(q.x, q.z) : onRoad ? q.y : groundAt(q.x, q.z)) + (y || 0), q.z);
       obj.rotation.y = faceOf(face, q, lat || 0) + (turn || 0) * RAD;
       return q;
     }
@@ -654,11 +673,13 @@
       const rnd = K.rng(SEED + movers.length * 31 + 7), s = pos(def.s), lat = def.lat || 0;
       const obj = objOf(def.model, def.opts, rnd);
       if (!obj) { console.warn('rideLand: a thing without a model', def); return null; }
-      placeObj(obj, s, lat, def.y, def.face, def.turn);
+      placeObj(obj, s, lat, def.y, def.face, def.turn, def.float);
       if (def.scale) obj.scale.setScalar(def.scale);
       root.add(obj);
       const sp = sphereOf(obj);
-      const mv = { obj, s, sp, update: obj.userData.update ? (dt, t) => obj.userData.update(dt, t) : null, range: def.range, back: def.back, def };
+      let up = obj.userData.update ? (dt, t) => obj.userData.update(dt, t) : null;
+      if (def.float && def.bob !== 0) up = bobber(obj, def, up);
+      const mv = { obj, s, sp, update: up, range: def.range, back: def.back, def };
       movers.push(mv);
       const pad = def.pad !== undefined ? def.pad : Math.min(sp.r * 0.85, 30);
       if (pad > 0) pads.push([obj.position.x, obj.position.z, pad]);
@@ -669,13 +690,13 @@
       const rnd = K.rng(SEED + movers.length * 37 + 11), s = pos(def.s), lat = def.lat || 0;
       const obj = objOf(def.make || def.model, def.opts, rnd);
       if (!obj) { console.warn('rideLand: an actor without a model', def); return null; }
-      placeObj(obj, s, lat, def.y, def.face === undefined ? 'road' : def.face, def.turn);
+      placeObj(obj, s, lat, def.y, def.face === undefined ? 'road' : def.face, def.turn, def.float);
       if (def.scale) obj.scale.setScalar(def.scale);
       root.add(obj);
       obj.visible = false;
-      const u = obj.userData;
+      const u = obj.userData, bob = def.float && def.bob ? bobber(obj, def) : null; // (an actor afloat rocks only when asked: bob)
       const mv = { obj, s, lat, sp: sphereOf(obj), actor: true, range: def.range || 160, back: def.back || 40, hello: def.hello !== false && !!(u.hello || u.cheer || u.wave), def,
-        update(dt, t, rider) { if (def.tick) def.tick(obj, dt, t, rider, mv); if (u.look && def.look !== false) u.look(rider.x, rider.y, rider.z); if (u.update) u.update(dt, t); } };
+        update(dt, t, rider) { if (bob) bob(dt, t); if (def.tick) def.tick(obj, dt, t, rider, mv); if (u.look && def.look !== false) u.look(rider.x, rider.y, rider.z); if (u.update) u.update(dt, t); } };
       movers.push(mv);
       if (def.pad) pads.push([obj.position.x, obj.position.z, def.pad]);
       return obj;
@@ -735,7 +756,7 @@
           if (n.d < clear || (rule.max && n.d > rule.max)) return false;
           const wet = n.wet;
           if (rule.where === 'water' ? wet < 0.15 : rule.where === 'shore' ? wet < -0.5 || wet > 0.15 : wet > -0.2 && wet > -9) return false;
-          if (rule.where !== 'water' && n.d > LP.wid[sIdx(n.s)] - 8) return false;
+          if (rule.where !== 'water' && n.d > widAt(n.s, n.lat) - 8) return false;
           if (rule.pads !== false && inPad(x, z)) return false;
           const v = Math.floor(rnd() * variants), k = sc[0] + (sc[1] - sc[0]) * rnd();
           let y = (rule.where === 'water' ? (wet > -9 ? groundAt(x, z) + wet : groundAt(x, z)) : groundAt(x, z)) + (rule.y || 0) - (rule.sink || 0) * k;
@@ -1036,6 +1057,7 @@
     if (city) city.group.traverse((o) => { if (o.name === 'skyline') cityParts.push(o); });
     const world = {
       group: root, sunDir, info, city, gates,
+      actors: movers.filter((m) => m.actor), // [{ obj, s, lat, def }]: a place may let them hop with her friends at the end
       heightAt: roadY, at, groundAt, skyAt: (s) => skyAt(s, {}),
       /* she rang her bell at s: who is near answers → how many answered for the first time */
       hello(s) {
