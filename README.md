@@ -173,6 +173,20 @@ what lies on the road) is the spec in its place file.
 | `js/ride-place-england.js` | `DU.RIDE_PLACE.england`: a London street with buses and drizzle → over the river and through the towers of the bridge → the clock tower, the red avenue of the park with guards and corgis → the palace gates, which open when she arrives |
 | `js/ride-place-france-models.js` | `DU.rideScene.france.make(kind)`: Paris buildings with shops, iron balconies and grey roofs, café tables, plane trees, lamps, painters at their easels, a flock of pigeons that flies up, a poodle, croissants, baguettes and macarons, the stone bridge, book stalls, a boat, the great arch, the iron tower, the carousel, fountains, clipped trees, the airport |
 | `js/ride-place-france.js` | `DU.RIDE_PLACE.france`: the boulevard of cafés → along the river with its book stalls, over the stone bridge and through the arch → the gardens to the tower, which she rides under to the carousel |
+### The airport and Romania
+
+Two places made with the land kit (`js/ride-land*.js`). To the airport she rides from home: a green bike lane between
+fields, then along the runway fence, where a plane rolls beside her and takes off (she can beat it if she rides fast),
+then past planes at their gates to the glass doors of the terminal. Romania is a country she flies to: she starts at a
+small airport, rides a mountain road past a flock of sheep, through a village under tall carved wooden gates, and up a
+green hill into the courtyard of a fairy-tale castle.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-airport-models.js` | `DU.rideScene.airport.make()`: planes (with pilots who wave and lights that blink), the terminal, the control tower, the gates and jet bridges, the runway and its lights, windsocks, the radar, the baggage train, trolleys, signs, the flags of the countries, the people who work there, and her treasures (boarding passes, suitcases, paper planes) |
+| `js/ride-place-airport.js` | `DU.RIDE_PLACE.airport`: the way, the world, the level, the plane race, the texts, the icon, the arrival sound |
+| `js/ride-place-romania-models.js` | `DU.rideScene.romania.make()`: sheep, the shepherd and his dog, geese, the hay cart and its horse, spruces, haystacks, bales, fences, village houses, the carved gates, a well, the castle, painted eggs |
+| `js/ride-place-romania.js` | `DU.RIDE_PLACE.romania`: the way, the world, the level, the texts, the icon, the arrival sound (it also needs the airport's models for the airport she lands at) |
 
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
