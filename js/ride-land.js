@@ -60,6 +60,10 @@
      at each point, when not given), flow (0.5; 0: still), color, edge (colour at the banks) } ·
      { kind: 'pond', s, lat, r (8), rx, rz, turn (degrees), y (level) or drop (0.7), depth (1.1), bank (3), color, edge }.
      The sea: base: { water: true, y: −9, color } — land below y is under it (slope the land down to it), with sand.
+   SKY (DU.rideLand.SKY: day forest shade meadow sea mist evening; 'day' is the sky over her street): a name, or
+     { base: name, top, mid, hor (the dome from the top down), fog, near, far (metres), hemi, ground, hemiK (the sky
+     light), sun, sunK, el (degrees up), az (degrees from straight ahead; left out: where the sun stands over her
+     street), glow, glowK (a warm glow round a low sun), cloud, clouds (0…1: the ring of clouds) }.
    BACKDROPS: { kind: 'mountains' | 'peak' (one) | 'hills' | 'trees' (a tree line) | 'city' (a skyline), dir (degrees
      from straight ahead, the general way from start to end: + to her right, 180 behind), span (120: degrees wide),
      h (metres high, at dist), dist (1500), color, snow (a colour for the caps), snowAt (0.62 of h), haze (0.3: how much
@@ -94,7 +98,8 @@
              range (shown and moved while she is ≤ 160 m before it, ≤ back 40 m past it), tick(obj, dt, t, rider),
              float, bob (as for things; an actor rocks only when bob is given) }
              userData.update(dt, t) and userData.look(x, y, z) of an actor are called every frame while it shows.
-     scatter { model, opts, variants (3), n | per (per 100 m) | every (a row) | grid: [along, across] (a field),
+     scatter { model, opts, variants (3), n | per (per 100 m) | every (metres: a row at lat; an array of lats gives a row at
+             each) | grid: [along, across] (a field between the two lats),
              lat: [a, b] or a number, side: 'left' | 'right', s: [from, to] (default: the stretch), scale: [a, b],
              face: 'road' | 'along' | 'back' (default random), turn, tilt, tint: [colours], y, sink, clear (5.6),
              where: 'land' | 'shore' | 'water' (water: at the water's level, in streams, ponds and the sea), gaps (0…1 left
