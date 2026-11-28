@@ -656,12 +656,13 @@
       return null;
     }
     /* the turn that points +z of a thing the way the def says: 'along' (the way she rides), 'back' (toward her),
-       'road' (toward the middle of the road), 'away', or degrees added to 'along' */
+       'road' (toward the middle of the road), 'away', or degrees added to 'along'. (A turn of +90° points +z to her
+       left, −n: three.js turns +z to (sin ry, cos ry), and her right is n = (−tz, tx).) */
     function faceOf(face, q, lat) {
       const along = q.ry;
       if (face === 'back') return along + PI;
-      if (face === 'road') return along + (lat > 0 ? -PI / 2 : PI / 2);
-      if (face === 'away') return along + (lat > 0 ? PI / 2 : -PI / 2);
+      if (face === 'road') return along + (lat > 0 ? PI / 2 : -PI / 2);
+      if (face === 'away') return along + (lat > 0 ? -PI / 2 : PI / 2);
       if (typeof face === 'number') return along + face * RAD;
       return along;
     }
@@ -775,7 +776,7 @@
           const v = Math.floor(rnd() * variants), k = sc[0] + (sc[1] - sc[0]) * rnd();
           let y = (rule.where === 'water' ? (wet > -9 ? groundAt(x, z) + wet : groundAt(x, z)) : groundAt(x, z)) + (rule.y || 0) - (rule.sink || 0) * k;
           const q = at(n.s, 0, 0, {});
-          let ry = rule.face === 'road' ? q.ry + (n.lat > 0 ? -PI / 2 : PI / 2) : rule.face === 'along' ? q.ry : rule.face === 'back' ? q.ry + PI : rnd() * TAU;
+          let ry = rule.face === 'road' ? q.ry + (n.lat > 0 ? PI / 2 : -PI / 2) : rule.face === 'along' ? q.ry : rule.face === 'back' ? q.ry + PI : rnd() * TAU;
           ry += (rule.turn || 0) * RAD + (rule.face && rule.jitter !== 0 ? (rnd() - 0.5) * (rule.jitter || 0.2) : 0);
           E.set(rule.tilt ? (rnd() - 0.5) * rule.tilt : 0, ry, rule.tilt ? (rnd() - 0.5) * rule.tilt : 0);
           M4.compose(V.set(x, y, z), Q.setFromEuler(E), SC.set(k, k * (rule.stretch ? 1 + (rnd() - 0.5) * rule.stretch : 1), k));
