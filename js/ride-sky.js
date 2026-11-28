@@ -1,6 +1,6 @@
 /* ride-sky.js — the way to Dinosaur City: a road that leaves the real street and climbs into the clouds.
-   Needs ride-data.js (the first stretch is her own street); build() also needs THREE, ride-kit.js,
-   ride-world.js and ride-sky-models.js.
+   Needs ride-data.js and ride-world.js (the first stretch is her own street: DU.rideWorld.homeWay); build() also
+   needs THREE, ride-kit.js and ride-sky-models.js.
 
      DU.rideSky.data() → the route, in the shape of DU.RIDE_DATA plus
         alt     metres above the street for every route point (the engine lifts everything on the road by it)
@@ -53,9 +53,10 @@
   let cache = null;
   S.data = function () {
     if (cache) return cache;
-    const src = DU.RIDE_DATA, r = src.route, nCopy = COPY / STEP + 1;
-    const route = [], alt = [];
-    for (let i = 0; i < nCopy; i++) route.push(r[i * 2], r[i * 2 + 1]);
+    /* the copied stretch, and the way her street runs where it ends (DU.rideWorld.homeWay: the start on her own
+       street is shared with the land ways) */
+    const src = DU.rideWorld.homeWay(COPY, LIFT - 40, LIFT);
+    const route = src.route, alt = [];
 
     /* the plan, metre by metre: how much she turns on each metre (rounded so bends ease in and out) */
     let total = 0;
@@ -70,11 +71,8 @@
     const fix = want - sum(turn); // rounding the ends of the list loses a hair of the total turn: give it back evenly
     for (let i = 0; i < total; i++) turn[i] += fix / total;
 
-    /* walk it: start where the copied stretch ends, heading the way her street runs (measured over a long
-       piece of it, because the baked points are rounded to 10 cm) */
-    const a0 = (LIFT / STEP - 20) * 2, a1 = (nCopy - 1) * 2;
-    let th = Math.atan2(r[a1] - r[a0], r[a1 + 1] - r[a0 + 1]);
-    let x = r[a1], z = r[a1 + 1];
+    /* walk it: start where the copied stretch ends, heading the way her street runs */
+    let th = src.th, x = src.x, z = src.z;
     for (let i = 0; i < total; i++) {
       th -= turn[i] / 2; x += Math.sin(th); z += Math.cos(th); th -= turn[i] / 2;
       if ((i + 1) % STEP === 0) route.push(Math.round(x * 100) / 100, Math.round(z * 100) / 100);
@@ -108,7 +106,7 @@
     cache = {
       step: STEP, length, route, alt, zones, marks, deck: DECK, sky: true,
       // the plates along the way: her two real streets, then the stretches of the sky (shown as they are, not as "רחוב …")
-      streets: src.streets.filter((st) => st[0] < LIFT).map((st) => st.slice()).concat(zones.slice(1).map((z) => [z.s0, z.name, true])),
+      streets: src.streets.concat(zones.slice(1).map((z) => [z.s0, z.name, true])),
       cross: [], roads: [], buildings: [], areas: [], trees: [], props: [], pois: [],
       house: src.house, school: null,
     };
