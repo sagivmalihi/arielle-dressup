@@ -104,6 +104,8 @@
     { id: 'yarkon', name: 'פארק הירקון', price: 1000, kind: 'city', files: ['js/ride-data-yarkon.js', 'js/ride-place-yarkon.js'], ready: true },
     { id: 'dino', name: 'עיר הדינוזאורים', price: 3000, kind: 'sky', files: ['js/ride-data.js', 'js/ride-sky.js', 'js/ride-sky-models.js', 'js/ride-sky-scene.js', 'js/ride-sky-city.js', 'js/ride-sky-world.js', 'js/ride-place-dino.js'], ready: true },
     { id: 'forest', name: 'היער', price: 600, kind: 'land', files: ['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-forest.js'], ready: true },
+    { id: 'airport', name: 'נמל התעופה', price: 1200, kind: 'land', files: ['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-airport-models.js', 'js/ride-place-airport.js'], ready: true },
+    { id: 'romania', name: 'רומניה', price: 800, kind: 'land', via: 'airport', files: ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-airport-models.js', 'js/ride-place-romania-models.js', 'js/ride-place-romania.js'], ready: true },
   ];
   PL.HOME = 'school'; // always hers, always there
 

@@ -307,6 +307,7 @@
     const step = beast(grp, u, { all, body, eyes, legs, speed: 2.2, stride: 6, hopH: 0.24, hopT: 0.36 }, seed, sc), ph = seed * 1.9;
     let wagT = 0, wagK = 0;
     u.wag = function (secs) { wagT = secs || 2.5; u.hop(); };
+    u.hello = function () { u.wag(2.5); }; // (what the land kit calls when she rings her bell)
     u.update = function (dt, t) {
       const st = step(dt, t);
       wagT = Math.max(0, wagT - dt); wagK = damp(wagK, wagT > 0 ? 1 : 0, 6, dt);
@@ -339,6 +340,7 @@
     const step = beast(grp, u, { all, body, legs, speed: 1.2, stride: 12, swing: 0.6, hopH: 0.18, hopT: 0.4 }, seed, sc), ph = seed * 2.3;
     let flapT = 0, flapK = 0;
     u.flap = function (secs) { flapT = secs || 1.6; };
+    u.hello = function () { u.flap(1.6); u.hop(); };
     u.update = function (dt, t) {
       const st = step(dt, t);
       flapT = Math.max(0, flapT - dt); flapK = damp(flapK, flapT > 0 ? 1 : 0, 9, dt);
@@ -443,6 +445,7 @@
     let gait = ph, amp = 0, went = false, nT = 0, nK = 0;
     u.drive = function (dt, speed) { const s = Math.abs(speed || 0); gait += dt * s * 3.2; amp = damp(amp, Math.min(1, s / 0.8), 6, dt); went = true; for (const a of axles) a.rotation.x += (s * dt) / a.userData.r; };
     u.neigh = function () { nT = 1.4; };
+    u.hello = u.neigh;
     u.update = function (dt, t) {
       if (!went) amp = damp(amp, 0, 6, dt);
       went = false;

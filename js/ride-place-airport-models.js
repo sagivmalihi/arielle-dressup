@@ -364,6 +364,7 @@
     };
     u.blink = function (secs) { blinkT = secs || 2.4; };
     u.wave = function (secs) { waveT = secs || 2.6; };
+    u.hello = function () { u.wave(3); u.blink(3); }; // (what the land kit calls when she rings her bell)
     u.update = function (dt, t) {
       fanA += dt * (2.5 + u.thrust * 34);
       fans[0].rotation.z = fanA; fans[1].rotation.z = -fanA;
