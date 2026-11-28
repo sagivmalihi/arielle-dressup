@@ -19,9 +19,6 @@
                                     the ice-cream stand
    When she rings her bell the cats meow, the flamingos lift their heads and the donkey brays.
 
-   Two keys of ours that the kit does not read (yet): onSea (it stands on the sea, base.y) and onWater (it stands in the
-   pond, at its level). Such things and actors are put down by our build(kit), with the height that makes it so.
-
    The place registers itself with the kit: DU.rideLand.place('cyprus', plan()) → DU.RIDE_PLACE.cyprus. */
 (function () {
   'use strict';
@@ -66,14 +63,14 @@
   /* ---------- the plan ---------- */
   C.plan = function () {
     who = []; n = 0;
-    const cats = [], flamingos = [], wet = [];
+    const cats = [], flamingos = [];
     // the cats of the village that answer her bell: on doorsteps and by the road, every 34 m, sides taking turns
     // (a little bigger than the cats of the street at home, so she sees them from the saddle among the houses)
     for (let k = 0; k < 11; k++) cats.push({ make: live('cat', { seed: 10 + k, mode: ['sit', 'loaf', 'sun'][k % 3], size: 1.2 }, 'cat'), s: 'village+' + (24 + k * 34), lat: (k % 2 ? 1 : -1) * (5.5 + (k % 3) * 0.35), face: 'road', turn: (k % 2 ? 1 : -1) * 25 });
     // two cats by the airport and one on the boardwalk: Cyprus has cats everywhere
     cats.push({ make: live('cat', { seed: 30, mode: 'sit', variant: 'ginger' }, 'cat'), s: 24, lat: 5.6, face: 'road', turn: -30 }, { make: live('cat', { seed: 31, mode: 'loaf', variant: 'white' }, 'cat'), s: 40, lat: -5.8, face: 'road' }, { make: live('cat', { seed: 32, mode: 'sun', variant: 'calico' }, 'cat'), s: 'kiosk+20', lat: -5.4, face: 'road' });
-    // the flamingos of the lagoon, some feeding and some standing tall; on the water (onWater: stand at the pond's level)
-    [[8, 18], [14, 23], [19, 29], [26, 20], [31, 33], [38, 24], [44, 28], [50, 19], [57, 31]].forEach(([ds, lat], k) => flamingos.push({ make: live('flamingo', { seed: k, shadow: false }, 'flamingo'), s: 'lagoon+' + ds, lat, y: -0.12, face: k * 70, onWater: true, look: false }));
+    // the flamingos of the lagoon, some feeding and some standing tall; they stand in the water (float: at its level)
+    [[8, 18], [14, 23], [19, 29], [26, 20], [31, 33], [38, 24], [44, 28], [50, 19], [57, 31]].forEach(([ds, lat], k) => flamingos.push({ make: live('flamingo', { seed: k, shadow: false }, 'flamingo'), s: 'lagoon+' + ds, lat, y: -0.12, face: k * 70, float: true, look: false }));
     let arrived = false;
 
     const spec = {
@@ -81,26 +78,24 @@
       base: { water: true, y: SEA_Y, color: '#3fc6d8' },
       land: { ground: ['#e3d9a0', '#d6cf8f'], verge: '#e9dfb0', sand: '#f3e2b3', earth: '#d9b98a' },
       stretches: [
-        { id: 'coast', name: 'דרך החוף', sky: 'sea', road: 'asphalt',
+        { id: 'coast', name: 'דרך החוף', sky: { base: 'sea', near: 120, far: 460 }, road: 'asphalt',
           path: [{ go: 70 }, { r: 160, turn: -22, rise: 2 }, { go: 50, rise: 3 }, { r: 120, turn: 30, rise: -2, mark: 'bay' }, { go: 40, mark: 'rock' }, { r: 140, turn: -26, rise: 2 }, { go: 60, rise: -1 }, { r: 150, turn: 14 }],
-          // the cliff: on her left the land falls to the sea in 16 m, on her right the hill climbs gently
-          land: { left: { slope: -0.5, reach: 18 }, right: { slope: 0.14, roll: 2, reach: 70 }, width: 140 },
+          // the cliff: on her left the land falls steeply into the sea, on her right the hill climbs gently
+          land: { left: { slope: -0.55, reach: 34, width: 120 }, right: { slope: 0.14, roll: 2, reach: 70, width: 150 } },
           scatter: [
-            { model: still('oleander'), every: 9, lat: 6.6, side: 'right', wobble: 3, gaps: 0.15, face: 'road', variants: 3, scale: [0.85, 1.05], clear: 5.4 },
-            { model: still('oleander'), every: 13, lat: 6.0, side: 'left', wobble: 4, gaps: 0.35, face: 'road', variants: 3, scale: [0.75, 0.95], clear: 5.2 },
-            { model: still('palm'), every: 26, lat: 9.5, side: 'right', wobble: 6, variants: 3 },
-            { model: still('palm'), every: 44, lat: 7.4, side: 'left', wobble: 8, variants: 3, seed: 1 },
-            { model: still('olive'), per: 7, lat: [14, 55], side: 'right', variants: 2, scale: [0.8, 1.25] },
-            { model: still('cypress'), per: 3, lat: [18, 65], side: 'right', variants: 2 },
-            { model: 'rock', opts: { cols: ['#e0cf9e', '#cdb98a'] }, per: 10, lat: [8, 30], scale: [0.6, 1.6] },
-            { model: 'grass', opts: { cols: ['#b8c97a', '#a9bd6c'] }, per: 35, lat: [5.5, 40] },
+            { model: still('oleander'), every: 10, lat: 6.4, wobble: 3, gaps: 0.25, face: 'road', variants: 2, scale: [0.8, 1.05], clear: 5.3 },
+            { model: still('palm'), every: 30, lat: 8.8, wobble: 6, variants: 2 },
+            { model: still('olive'), per: 6, lat: [14, 55], side: 'right', variants: 2, scale: [0.8, 1.25] },
+            { model: still('cypress'), per: 3, lat: [18, 65], side: 'right', variants: 1 },
+            { model: 'rock', opts: { cols: ['#e0cf9e', '#cdb98a'] }, per: 8, lat: [8, 30], scale: [0.6, 1.6], variants: 1 },
+            { model: 'grass', opts: { cols: ['#b8c97a', '#a9bd6c', '#c9cf8a'] }, per: 30, lat: [5.5, 40], variants: 1 },
           ],
           things: [
-            { model: live('searock', { seed: 0 }), s: 'rock+30', lat: -95, onSea: true, pad: 0 },
-            { model: live('sailboat', { seed: 0 }), s: 'coast+60', lat: -48, face: 30, onSea: true, pad: 0 },
-            { model: live('sailboat', { seed: 1 }), s: 'bay+10', lat: -85, face: -20, onSea: true, pad: 0 },
-            { model: live('sailboat', { seed: 3 }), s: 'rock+90', lat: -40, face: 160, onSea: true, pad: 0 },
-            { model: live('sailboat', { seed: 4 }), s: 'coast+380', lat: -120, face: 60, onSea: true, pad: 0 },
+            { model: live('searock', { seed: 0 }), s: 'rock+30', lat: -95, float: true, bob: 0, pad: 0 },
+            { model: live('sailboat', { seed: 0 }), s: 'coast+60', lat: -48, face: 30, float: true, bob: 0, pad: 0 },
+            { model: live('sailboat', { seed: 1 }), s: 'bay+10', lat: -85, face: -20, float: true, bob: 0, pad: 0 },
+            { model: live('sailboat', { seed: 3 }), s: 'rock+90', lat: -40, face: 160, float: true, bob: 0, pad: 0 },
+            { model: live('sailboat', { seed: 4 }), s: 'coast+380', lat: -120, face: 60, float: true, bob: 0, pad: 0 },
           ],
           actors: [
             { make: live('gull', { seed: 0, y: 9, radius: 10 }), s: 'coast+90', lat: -14, look: false, hello: false },
@@ -115,14 +110,14 @@
           // a street of white houses behind garden walls; the walls and the cats on them come in the same rhythm (every 15 m)
           scatter: [
             { model: still('house'), every: 15, lat: 12.5, face: 'road', variants: 4, jitter: 0.1 },
-            { model: still('wall', { len: 8 }), every: 15, offset: 7.5, lat: 7.6, face: 'road', variants: 3, jitter: 0 },
-            { model: still('wall', { len: 8, gate: true }), every: 30, offset: 0, lat: 7.6, face: 'road', variants: 2, jitter: 0 },
-            { model: still('cat', { mode: 'sun', size: 1.2 }), every: 15, offset: 9.5, lat: 7.6, y: 1.43, face: 'road', turn: 90, variants: 3, gaps: 0.45, jitter: 0.4 },
-            { model: still('cat', { mode: 'loaf', size: 1.2 }), every: 30, offset: 5, lat: 7.6, y: 1.43, face: 'road', variants: 3, seed: 3, gaps: 0.5, jitter: 0.6 },
-            { model: still('citrus', { fruit: 'lemon' }), every: 30, offset: 4, lat: 9.8, variants: 2 },
-            { model: still('citrus', { fruit: 'orange' }), every: 30, offset: 19, lat: 9.8, variants: 2 },
-            { model: still('olive'), per: 3, lat: [24, 60], variants: 2 },
-            { model: still('cypress'), per: 2, lat: [22, 60], variants: 2 },
+            { model: still('wall', { len: 8 }), every: 15, offset: 7.5, lat: 7.6, face: 'road', variants: 2, jitter: 0 },
+            { model: still('wall', { len: 8, gate: true }), every: 30, offset: 0, lat: 7.6, face: 'road', variants: 1, jitter: 0 },
+            { model: still('cat', { mode: 'sun', size: 1.2 }), every: 15, offset: 9.5, lat: 7.6, y: 1.43, face: 'road', turn: 90, variants: 2, gaps: 0.45, jitter: 0.4 },
+            { model: still('cat', { mode: 'loaf', size: 1.2 }), every: 30, offset: 5, lat: 7.6, y: 1.43, face: 'road', variants: 2, seed: 3, gaps: 0.5, jitter: 0.6 },
+            { model: still('citrus', { fruit: 'lemon' }), every: 30, offset: 4, lat: 9.8, variants: 1 },
+            { model: still('citrus', { fruit: 'orange' }), every: 30, offset: 19, lat: 9.8, variants: 1 },
+            { model: still('olive'), per: 3, lat: [24, 60], variants: 1 },
+            { model: still('cypress'), per: 2, lat: [22, 60], variants: 1 },
           ],
           things: [
             { model: live('windmill', { seed: 0 }), s: 'mill+12', lat: 24, face: 'road', pad: 6 },
@@ -132,22 +127,22 @@
           ]),
           beats: ['lemons', 'cat', 'oranges', 'basket', 'zig', 'lemons', 'cat', 'bigstar', 'oranges', 'jumpstars'] },
 
-        { id: 'beach', name: 'החוף', sky: 'sea', road: 'asphalt',
+        { id: 'beach', name: 'החוף', sky: { base: 'sea', near: 120, far: 520 }, road: 'asphalt',
           path: [{ go: 70, rise: -9, mark: 'down' }, { r: 120, turn: -30, rise: -6.5 }, { go: 80, road: 'boardwalk', mark: 'lagoon' }, { r: 160, turn: 20, road: 'boardwalk' }, { go: 70, road: 'boardwalk', mark: 'kiosk' }],
-          // sand on both sides, falling to the sea on her left; the lagoon (water below) on her right
-          land: { ground: ['#f3e2b3', '#ecd8a4'], verge: '#f6e7bd', left: { slope: -0.05, reach: 40 }, right: { slope: 0.02, reach: 50 }, width: 110 },
+          // sand on both sides, falling gently into the sea on her left; the lagoon on her right
+          land: { ground: ['#f3e2b3', '#ecd8a4'], verge: '#f6e7bd', left: { slope: -0.05, reach: 60, width: 160 }, right: { slope: 0.02, reach: 50, width: 120 } },
           scatter: [
-            { model: still('umbrella', { beds: 2 }), per: 9, lat: [10, 28], side: 'left', s: ['lagoon-20', 'end'], face: 'road', jitter: 0.8, variants: 4 },
+            { model: still('umbrella', { beds: 2 }), per: 9, lat: [10, 28], side: 'left', s: ['lagoon-20', 'end'], face: 'road', jitter: 0.8, variants: 3 },
             { model: still('umbrella', { beds: 1, straw: true }), per: 3, lat: [12, 26], side: 'left', s: ['lagoon-20', 'end'], variants: 1 },
-            { model: still('sandcastle'), per: 3, lat: [7, 14], side: 'left', s: ['lagoon-20', 'end'], variants: 2, jitter: 0.6 },
-            { model: still('shells'), per: 14, lat: [5.4, 20], s: ['lagoon-30', 'end'], variants: 2 },
-            { model: still('palm'), every: 18, lat: 7.6, side: 'right', wobble: 4, variants: 3 },
-            { model: still('oleander'), every: 18, offset: 9, lat: 6.6, side: 'right', face: 'road', variants: 3, scale: [0.8, 1] },
-            { model: 'reed', per: 20, lat: [11, 40], side: 'right', s: ['lagoon', 'kiosk'], where: 'shore' },
+            { model: still('sandcastle'), per: 3, lat: [7, 14], side: 'left', s: ['lagoon-20', 'end'], variants: 1, jitter: 0.6 },
+            { model: still('shells'), per: 14, lat: [5.4, 20], s: ['lagoon-30', 'end'], variants: 1 },
+            { model: still('palm'), every: 18, lat: 7.6, side: 'right', wobble: 4, variants: 2 },
+            { model: still('oleander'), every: 18, offset: 9, lat: 6.6, side: 'right', face: 'road', variants: 2, scale: [0.8, 1] },
+            { model: 'reed', opts: { col: '#7fb86a' }, per: 20, lat: [11, 40], side: 'right', s: ['lagoon', 'kiosk'], where: 'shore', variants: 1 },
           ],
           things: [
             { model: live('lifeguard'), s: 'lagoon+30', lat: -21, face: 'road', pad: 4 },
-            { model: live('sailboat', { seed: 2 }), s: 'lagoon+60', lat: -90, face: 80, onSea: true, pad: 0 },
+            { model: live('sailboat', { seed: 2 }), s: 'lagoon+60', lat: -90, face: 80, float: true, bob: 0, pad: 0 },
           ],
           actors: flamingos.concat([
             // the turtle and her babies walk across the sand to the sea (the tick moves her, about 35 cm a second)
@@ -199,18 +194,10 @@
         who.forEach((w) => { if (w.tag === 'kiosk' && w.obj.userData.cheer) w.obj.userData.cheer(true); });
       },
     };
-    // what stands on the sea or in the lagoon is put down by build (below), at the height of the water there
-    [spec].concat(spec.stretches).forEach((z) => ['things', 'actors'].forEach((k) => {
-      if (z[k]) z[k] = z[k].filter((d) => { if (!d.onSea && !d.onWater) return true; wet.push(Object.assign({ list: k }, d)); return false; });
-    }));
+    /* once per ride, while the world is built (after its things and actors): who is on in this ride */
     spec.build = function (kit) {
       KIT = kit; arrived = false;
       who = who.filter((w) => w.obj.parent === kit.root); // (the animals of an earlier ride are gone with its world)
-      wet.forEach((d) => {
-        const s = kit.pos(d.s), q = kit.at(s, d.lat || 0), g = kit.groundAt(q.x, q.z), w = d.onWater ? kit.waterAt(q.x, q.z) : null;
-        const level = d.onSea ? SEA_Y : w ? w.level : g, def = Object.assign({}, d, { y: level - g + (d.y || 0) });
-        if (d.list === 'actors') kit.actor(def); else kit.thing(def);
-      });
       return { dispose() { KIT = null; who = []; } };
     };
     return spec;

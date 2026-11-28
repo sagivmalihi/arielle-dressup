@@ -23,8 +23,8 @@
 
    The fields are thousands of copies of a flower of 9 to 32 triangles (DU.rideScene.ukraine.liteGeo), scattered by the
    kit in pieces of 120 m so what is out of sight is not drawn.
-   Two keys of ours that the kit does not read: onWater (stand on the river, at its level) and, on a flower arch thing,
-   the texts it carries. Phase B turns them into heights and banners when the place is handed to the kit. */
+
+   The place registers itself with the kit: DU.rideLand.place('ukraine', plan()) → DU.RIDE_PLACE.ukraine. */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -76,6 +76,7 @@
     // children of the village at their gates: they wave when she rings
     const folk = [['village+50', 5.7, true], ['well+12', -5.8, false], ['nests+12', 5.6, false], ['nests+60', -5.6, true], ['geese+20', 5.8, true]]
       .map(([s, lat, girl], k) => ({ make: live('villager', { seed: 10 + k, girl }), s, lat, face: 'road', turn: lat > 0 ? 30 : -30, look: false }));
+    let arrived = false;
 
     return {
       seed: 380,
@@ -87,8 +88,8 @@
           // golden ground under the flowers, so the gaps between them read as more flowers; a green verge by the road
           land: { ground: ['#d9c55a', '#cfbb52'], verge: '#a6d884', roll: 3, slope: 0.03, reach: 80, width: 160 },
           scatter: [
-            { model: lite('sunflower'), name: 'sunflowers', grid: [1.5, 1.5], lat: [6.4, 14], face: 'back', jitter: 0.7, scale: [0.85, 1.15], variants: 1, clear: 5.8 },
-            { model: lite('sunflowerFar'), name: 'sunflowers far', grid: [2.6, 2.6], lat: [14, 110], face: 'back', jitter: 0.6, scale: [1.0, 1.3], variants: 1 },
+            { model: lite('sunflower'), name: 'sunflowers', grid: [1.6, 1.6], lat: [6.4, 12.5], face: 'back', jitter: 0.7, scale: [0.9, 1.2], variants: 1, clear: 5.8 },
+            { model: lite('sunflowerFar'), name: 'sunflowers far', grid: [3.0, 3.0], lat: [12.5, 95], face: 'back', jitter: 0.6, scale: [1.1, 1.4], variants: 1 },
             { model: still('poplar'), every: 9, lat: 75, side: 'left', s: ['fields+120', 'fields+420'], variants: 2 },
           ],
           things: [
@@ -130,7 +131,7 @@
           beats: ['wreaths', 'geese', 'zig', 'wreath', 'pumpkin', 'line', 'wreaths', 'geese', 'bigstar', 'jumpstars'] },
 
         { id: 'river', name: 'הנהר', sky: { base: 'day', far: 520 }, road: 'asphalt',
-          path: [{ go: 50, rise: -7 }, { r: 140, turn: 20, rise: -2 }, { go: 46, road: 'bridge', mark: 'bridge' }, { go: 40, rise: 6 }, { r: 120, turn: -30, rise: 4, mark: 'mills' }, { go: 60, mark: 'green' }, { go: 50 }],
+          path: [{ go: 50, rise: -7 }, { r: 140, turn: 20, rise: -2 }, { go: 46, road: { kind: 'bridge', rails: false }, mark: 'bridge' }, { go: 40, rise: 6 }, { r: 120, turn: -30, rise: 4, mark: 'mills' }, { go: 60, mark: 'green' }, { go: 50 }],
           // the river valley: down to the water and up again; the hill of the windmills rises on her right
           land: { ground: ['#a6d884', '#94cc72'], verge: '#b4de92', left: { slope: 0.05, reach: 50 }, right: { slope: 0.12, roll: 2, reach: 70 }, width: 150 },
           scatter: [
@@ -146,8 +147,8 @@
             // the wooden bridge: the kit draws the deck of a 'bridge' piece; ours adds the rails with their flower boxes
             // and the piles in the water (deck: false). It runs along z: face 'along' lays it along the way
             { model: live('bridge', { span: 46, deck: false, depth: 3 }), s: 'bridge+23', lat: 0, face: 'along', pad: 0 },
-            { model: live('rowboat', { seed: 0 }), s: 'bridge-8', lat: -16, face: 60, onWater: true, pad: 0 },
-            { model: live('rowboat', { seed: 1 }), s: 'bridge+12', lat: 19, face: 200, onWater: true, pad: 0 },
+            { model: live('rowboat', { seed: 0 }), s: 'bridge-8', lat: -16, face: 60, float: true, bob: 0, pad: 0 },
+            { model: live('rowboat', { seed: 1 }), s: 'bridge+12', lat: 19, face: 200, float: true, bob: 0, pad: 0 },
             { model: live('windmill', { seed: 0 }), s: 'mills+20', lat: 34, face: 'road', pad: 6 },
             { model: live('windmill', { seed: 1 }), s: 'mills+60', lat: 50, face: 'road', pad: 6 },
             { model: live('windmill', { seed: 2 }), s: 'mills+40', lat: -44, face: 'road', pad: 6 },
@@ -164,14 +165,14 @@
             { make: live('storknest', { seed: 5, storks: 2 }, 'stork'), s: 'end-2', lat: -9.4, look: false },
             { make: live('stork', { seed: 4, oneLeg: true }, 'stork'), s: 'bridge+30', lat: 9, face: 'road', look: false }, // fishing by the river
             // on the green: the girl who holds out the round bread, and children who cheer when she arrives
-            { make: live('villager', { seed: 4, girl: true, hold: 'bread' }), s: 'end+1', lat: 4.7, face: 'road', turn: 40, look: false },
-            { make: live('villager', { seed: 21, girl: false }), s: 'end-3', lat: -5.0, face: 'road', turn: -35, look: false },
-            { make: live('villager', { seed: 22, girl: true }), s: 'end+3', lat: -5.6, face: 'road', turn: -20, look: false },
+            { make: live('villager', { seed: 4, girl: true, hold: 'bread' }, 'green'), s: 'end+1', lat: 4.7, face: 'road', turn: 40, look: false },
+            { make: live('villager', { seed: 21, girl: false }, 'green'), s: 'end-3', lat: -5.0, face: 'road', turn: -35, look: false },
+            { make: live('villager', { seed: 22, girl: true }, 'green'), s: 'end+3', lat: -5.6, face: 'road', turn: -20, look: false },
           ]),
           beats: ['line', 'zig', 'wreath', 'jumpstars', 'heart', 'line', 'gem'] },
       ],
       water: [{ kind: 'river', pts: [['bridge-70', -130], ['bridge+23', 0], ['bridge+110', 140]], w: 30, drop: 3, flow: 0.4 }],
-      backdrops: [{ kind: 'hills', from: -150, to: 150, h: 0.05, color: '#b6d7a0' }],
+      backdrops: [{ kind: 'hills', dir: 0, span: 200, h: 40, color: '#a9cf92', dist: 1300 }, { kind: 'trees', dir: 150, span: 60, h: 18, color: '#8fbf7a', dist: 900 }],
       things: [
         // the little airfield where she lands: the gate over the road (she rides through it: +2 stars) and the flag
         { model: live('airgate'), s: 14, lat: 0, face: 'back', gate: true, stars: 2, pad: 14 },
@@ -195,6 +196,18 @@
         for (let i = 0; i < 10; i++) api.tone(1200 + (i % 2) * 260, { at: 0.65 + i * 0.065, dur: 0.035, type: 'square', vol: 0.03 });
         api.tone(392, { at: 1.45, dur: 0.12, type: 'square', vol: 0.035, slide: 330 }); api.tone(415, { at: 1.62, dur: 0.14, type: 'square', vol: 0.035, slide: 349 });
       },
+      /* once per ride, while the world is built (after its things and actors): who is on in this ride */
+      build(kit) {
+        arrived = false;
+        who = who.filter((w) => w.obj.parent === kit.root); // (the animals of an earlier ride are gone with its world)
+        return { dispose() { who = []; } };
+      },
+      /* the children of the green cheer as she arrives */
+      update(dt, api) {
+        if (arrived || api.g.s < api.L - 14) return;
+        arrived = true;
+        who.forEach((w) => { if (w.tag === 'green' && w.obj.userData.cheer) w.obj.userData.cheer(true); });
+      },
     };
   };
   /* the end of the progress bar and the end-card row: a smiling sunflower */
@@ -207,4 +220,6 @@
     + '</g></svg>';
   /* the beats this place adds to the game's own */
   U.BEATS = Object.keys(BEATS);
+
+  if (DU.rideLand && DU.rideLand.place) DU.rideLand.place('ukraine', U.plan());
 })();
