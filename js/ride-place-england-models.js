@@ -7,12 +7,14 @@
    The same conventions as ride-models.js: origin on the ground at its centre, front = +Z, y up, metres.
    group.userData = { kind, r (the radius it takes on the ground), h (height), update(dt, t), …actions }.
    What stands still in a piece is one merged vertex-coloured mesh (one draw call); only what moves is separate.
-   The fronts of the houses and of the palace are flat walls with ONE small texture drawn here (eight tiles: brick,
-   stucco, palace stone, each with its window), as the city does it; doors, steps, railings and chimneys are real.
+   The fronts of the houses, of the towers and of the palace are flat walls with ONE texture drawn here (sixteen tiles
+   of brick, stucco and stone, each with its window), as the city does it; doors, steps, railings and chimneys are real.
    The table at the bottom lists the kinds, their options and what they can do.
 
      DU.rideScene.england.still(kind, opts) → one BufferGeometry of the model standing still (for crowds and rows
-                                              merged or instanced into the scenery; textured walls are left out) */
+                                              merged or instanced into the scenery; textured walls are left out)
+     DU.rideScene.england.merged(list)      → a Group with ONE mesh per material for many still models at once
+                                              (a whole street of terraces and lamps: two or three draw calls) */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -191,10 +193,12 @@
     };
   }
 
-  /* ---------- the one texture of the fronts: eight tiles of 256 px, four in a row ----------
-     0 red brick + sash window · 1 yellow brick + sash window · 2 stucco + sash window (white: the wall colour is the tint)
-     3 ground floor, lined stucco (the door stands in front of it) · 4 ground floor + window
-     5 palace stone + tall window over a little balustrade · 6 palace ground floor, an arched window · 7 red brick with a round blue plaque */
+  /* ---------- the one texture of the fronts: sixteen tiles of 256 px, four in a row ----------
+     0 red brick + sash window · 1 yellow brick + sash window · 2 pale stone + a pointed window (the towers of the bridge)
+     3 ground floor, lined stucco (the door stands in front of it) · 4 palace: a tall window under a pediment, a little balustrade
+     5 palace ground floor: lined stone, an arched window · 6 red brick with a round blue plaque
+     7 golden stone with tall panels and two narrow windows (the clock tower) · 8–13 painted fronts in six pastels + sash window
+     14 + 15 the tea room, one picture two tiles wide. White in a tile takes the colour of the wall (the vertex colour). */
   function atlas() {
     if (TEX.atlas) return TEX.atlas;
     return (TEX.atlas = K.canvasTex(1024, 1024, (c) => {
@@ -232,7 +236,28 @@
       };
       tile(0, () => { bricks('#c8785c', '#b96a52', '#d68a6c', '#e7c3ae', 11); lintel(74, 39, 108, '#e39a78', 'rgba(255,255,255,.5)'); sash(74, 44, 108, 152, 3, 4); });
       tile(1, () => { bricks('#dfb880', '#d0a56c', '#ecc994', '#f3dfbf', 23); lintel(74, 39, 108, '#f0cf9a', 'rgba(255,255,255,.55)'); sash(74, 44, 108, 152, 3, 4); });
-      tile(2, () => { stucco(false); c.fillStyle = 'rgba(120,100,85,.14)'; c.fillRect(0, 0, 256, 4); c.fillStyle = 'rgba(120,100,85,.22)'; c.fillRect(58, 22, 140, 7); c.fillStyle = '#ffffff'; c.fillRect(54, 15, 148, 8); sash(74, 44, 108, 152, 3, 4); });
+      /* a pointed window: frame, glass in two lights under the point, a bar across */
+      const lancet = (cx, top, w, h, glassA, glassB) => {
+        const path = (k) => { const hw = w / 2 + k; c.beginPath(); c.moveTo(cx - hw, top + h + k); c.lineTo(cx - hw, top + w * 0.62); c.quadraticCurveTo(cx - hw, top + w * 0.08 - k, cx, top - k * 1.4); c.quadraticCurveTo(cx + hw, top + w * 0.08 - k, cx + hw, top + w * 0.62); c.lineTo(cx + hw, top + h + k); c.closePath(); };
+        c.fillStyle = 'rgba(90,75,60,.24)'; path(9); c.fill();
+        c.fillStyle = '#fffdf6'; path(6); c.fill();
+        const gr = c.createLinearGradient(0, top, 0, top + h); gr.addColorStop(0, glassA || '#5f7fae'); gr.addColorStop(1, glassB || '#3f5a88');
+        c.fillStyle = gr; path(0); c.fill();
+        c.save(); path(0); c.clip();
+        c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(cx - w * 0.3, top + h); c.lineTo(cx + w * 0.1, top); c.lineTo(cx + w * 0.3, top); c.lineTo(cx - w * 0.1, top + h); c.fill();
+        c.fillStyle = '#fffdf6'; c.fillRect(cx - 2, top, 4, h); c.fillRect(cx - w / 2, top + h * 0.55, w, 4);
+        c.restore();
+        c.fillStyle = 'rgba(90,75,60,.2)'; c.fillRect(cx - w / 2 - 12, top + h + 8, w + 24, 8);
+      };
+      const blocks = (line) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256); c.fillStyle = line; for (let r = 0; r < 8; r++) { c.fillRect(0, r * 32, 256, 2); for (let x = r % 2 ? 48 : 0; x < 256; x += 96) c.fillRect(x, r * 32, 2, 32); } };
+      tile(2, () => { blocks('rgba(120,100,80,.13)'); lancet(128, 46, 74, 160); });
+      tile(7, () => { // golden stone in tall panels, two narrow pointed windows, a band of little quatrefoils at the top
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, 256, 256);
+        c.fillStyle = 'rgba(150,115,60,.2)'; for (let x = 0; x < 256; x += 32) c.fillRect(x, 0, 4, 256);
+        c.fillStyle = 'rgba(255,255,255,.7)'; for (let x = 4; x < 256; x += 32) c.fillRect(x, 0, 3, 256);
+        c.fillStyle = 'rgba(150,115,60,.22)'; c.fillRect(0, 0, 256, 26); c.fillStyle = '#ffffff'; for (let x = 16; x < 256; x += 32) { c.beginPath(); c.arc(x, 13, 8, 0, TAU); c.fill(); }
+        lancet(84, 62, 46, 150, '#4f6a9a', '#34497a'); lancet(172, 62, 46, 150, '#4f6a9a', '#34497a');
+      });
       tile(3, () => { stucco(true); c.fillStyle = 'rgba(120,100,85,.14)'; for (let r = 0; r < 8; r++) for (let x = r % 2 ? 64 : 0; x < 256; x += 128) c.fillRect(x, r * 32 - 3, 3, 32); });
       tile(4, () => {
         stucco(false);
@@ -251,7 +276,6 @@
         c.fillStyle = '#ffffff'; c.beginPath(); c.arc(128, 120, 34, 0, TAU); c.fill(); c.fillStyle = '#3f74d6'; c.beginPath(); c.arc(128, 120, 29, 0, TAU); c.fill();
         c.fillStyle = 'rgba(255,255,255,.9)'; [[-14, 30], [-4, 38], [6, 26], [14, 20]].forEach(([dy, w]) => c.fillRect(128 - w / 2, 120 + dy - 2, w, 4));
       });
-      tile(7, () => { bricks('#dfb880', '#d0a56c', '#ecc994', '#f3dfbf', 41); });
       PASTEL.forEach((col, i) => tile(8 + i, () => { // painted fronts: the paint is in the tile, so the window frames stay white
         c.fillStyle = col; c.fillRect(0, 0, 256, 256);
         c.fillStyle = 'rgba(120,100,85,.12)'; c.fillRect(0, 0, 256, 4); c.fillStyle = 'rgba(120,100,85,.2)'; c.fillRect(58, 22, 140, 7); c.fillStyle = '#ffffff'; c.fillRect(54, 15, 148, 8);
@@ -300,6 +324,47 @@
         return g;
       },
     };
+  }
+  /* nu × nv tiles on a flat wall: o = its bottom-left corner seen from outside, (ux, uz) = the way to its right */
+  function panel(wall, o, ux, uz, w, h, nu, nv, tile, tn) {
+    const cw = w / nu, ch = h / nv, tl = TILE(tile);
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const x0 = o[0] + ux * cw * i, z0 = o[2] + uz * cw * i, x1 = x0 + ux * cw, z1 = z0 + uz * cw, y0 = o[1] + ch * j, y1 = y0 + ch;
+      wall.quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], tl, tn);
+    }
+  }
+  /* tiles on the four sides of an upright box (a hair outside them); n = [along x, along z, up]; skip: sides to leave bare ('+z' …) */
+  function boxTiles(wall, cx, cz, w, d, y0, y1, n, tile, tn, skip) {
+    const e = 0.03, h = y1 - y0, no = (k) => skip && skip.indexOf(k) >= 0;
+    if (!no('+z')) panel(wall, [cx - w / 2, y0, cz + d / 2 + e], 1, 0, w, h, n[0], n[2], tile, tn);
+    if (!no('-z')) panel(wall, [cx + w / 2, y0, cz - d / 2 - e], -1, 0, w, h, n[0], n[2], tile, tn);
+    if (!no('+x')) panel(wall, [cx + w / 2 + e, y0, cz + d / 2], 0, -1, d, h, n[1], n[2], tile, tn);
+    if (!no('-x')) panel(wall, [cx - w / 2 - e, y0, cz - d / 2], 0, 1, d, h, n[1], n[2], tile, tn);
+  }
+  /* a square pyramid (a roof, a spire): w × d at its foot, h tall, its foot at y */
+  const pyramid = (w, d, h, col, x, y, z) => K.g(new T.ConeGeometry(Math.SQRT1_2, 1, 4), col, x, y + h / 2, z, 0, PI / 4, 0, w, h, d, true);
+  /* the railings of the palace and its gates: black bars with gold tips, drawn once with see-through gaps */
+  function ironTex(gate) {
+    const key = gate ? 'gate' : 'rail';
+    return TEX[key] || (TEX[key] = K.canvasTex(gate ? 256 : 64, 256, (c, w, h) => {
+      const bar = (x, top) => { c.fillStyle = '#2e3142'; c.fillRect(x - 3, top, 6, h - top); c.fillStyle = '#ffcf4a'; c.beginPath(); c.moveTo(x - 6, top + 2); c.lineTo(x, top - 14); c.lineTo(x + 6, top + 2); c.fill(); };
+      c.clearRect(0, 0, w, h);
+      if (!gate) { bar(16, 18); bar(48, 18); c.fillStyle = '#2e3142'; c.fillRect(0, 40, w, 7); c.fillRect(0, h - 26, w, 8); c.fillStyle = '#ffcf4a'; [16, 48].forEach((x) => { c.beginPath(); c.arc(x, 62, 6, 0, TAU); c.fill(); }); return; }
+      for (let x = 12; x < w; x += 22) bar(x, 26);
+      c.fillStyle = '#2e3142'; c.fillRect(0, 50, w, 8); c.fillRect(0, 150, w, 7); c.fillRect(0, h - 14, w, 14); c.fillRect(0, 0, 8, h); c.fillRect(w - 8, 0, 8, h);
+      c.strokeStyle = '#ffcf4a'; c.lineWidth = 5; // gold scrolls and a sunny medallion in the middle
+      for (let x = 34; x < w; x += 66) { c.beginPath(); c.arc(x, 104, 20, PI * 0.1, PI * 1.6); c.stroke(); c.beginPath(); c.arc(x + 22, 104, 12, PI * 1.1, PI * 2.6); c.stroke(); }
+      c.fillStyle = '#ffcf4a'; c.beginPath(); c.arc(w / 2, 104, 30, 0, TAU); c.fill(); c.fillStyle = '#2e3142'; c.beginPath(); c.arc(w / 2, 104, 22, 0, TAU); c.fill();
+      c.fillStyle = '#ffcf4a'; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; c.beginPath(); c.arc(w / 2 + Math.cos(a) * 12, 104 + Math.sin(a) * 12, 5, 0, TAU); c.fill(); } c.beginPath(); c.arc(w / 2, 104, 7, 0, TAU); c.fill();
+    }, { repeat: !gate }));
+  }
+  const ironMat = (gate) => MAT['iron' + !!gate] || (MAT['iron' + !!gate] = new T.MeshLambertMaterial({ map: ironTex(gate), alphaTest: 0.5, side: T.DoubleSide }));
+  /* a flat panel of iron (x from 0 to w, y from 0 to h, facing +z); the rail repeats every 0.5 m */
+  function ironPanel(w, h, gate) {
+    const g = new T.PlaneGeometry(w, h);
+    g.translate(w / 2, h / 2, 0);
+    if (!gate) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (w / 0.5)); }
+    return g;
   }
 
   const MAKERS = {};
@@ -620,9 +685,9 @@
       const ear = (sg) => [K.g(new T.ConeGeometry(0.09, 0.25, 6), v === 2 ? c.d : c.c, sg * 0.125, 0.735, 0.33, -0.12, 0, -sg * 0.32, 1, 1, 0.5), K.g(new T.ConeGeometry(0.052, 0.17, 5), '#ffc9d6', sg * 0.122, 0.722, 0.352, -0.12, 0, -sg * 0.32, 1, 1, 0.4)];
       const parts = [
         gs(c.c, 0, 0.53, 0.38, 0.17, 0.155, 0.165, 10, 8), gs(W, 0, 0.475, 0.52, 0.088, 0.078, 0.115, 8, 6), gs(W, 0, 0.575, 0.48, 0.036, 0.1, 0.07, 6, 5),   // head, muzzle, the white stripe between its eyes
-        gs(W, 0.115, 0.46, 0.44, 0.07, 0.06, 0.07, 6, 4), gs(W, -0.115, 0.46, 0.44, 0.07, 0.06, 0.07, 6, 4),
+        gs(W, 0.095, 0.465, 0.47, 0.058, 0.05, 0.062, 6, 4), gs(W, -0.095, 0.465, 0.47, 0.058, 0.05, 0.062, 6, 4),            // white fluff beside the muzzle
         gs(INK, 0, 0.5, 0.63, 0.032, 0.026, 0.024, 6, 4), smileOn(0, 0.475, 0.52, 0.088, 0.078, 0.115, 0.9, 0.55, 0.008), gs('#ff8fa8', 0, 0.42, 0.575, 0.03, 0.014, 0.05, 6, 3),
-        cheek(0.145, 0.485, 0.465, 0.035, 0.9), cheek(-0.145, 0.485, 0.465, 0.035, -0.9), ...ear(1), ...ear(-1),
+        cheek(0.122, 0.503, 0.497, 0.03, 0.75), cheek(-0.122, 0.503, 0.497, 0.03, -0.75), ...ear(1), ...ear(-1),
       ];
       if (v === 2) parts.push(gs(c.d, 0.09, 0.6, 0.36, 0.085, 0.09, 0.12, 6, 4), gs(c.d, -0.09, 0.6, 0.36, 0.085, 0.09, 0.12, 6, 4));
       if (crown) { parts.push(gc(0.075, 0.066, 0.05, 8, GOLD, 0, 0.705, 0.37)); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + PI / 2; parts.push(gcone(0.022, 0.07, 4, GOLD, Math.cos(a) * 0.062, 0.76, 0.37 + Math.sin(a) * 0.062), gi(0.014, i % 2 ? RED : '#7de3e0', Math.cos(a) * 0.062, 0.8, 0.37 + Math.sin(a) * 0.062)); } }
@@ -682,7 +747,386 @@
   };
 
   /* =====================================================================================
+     the river: the bridge with two towers, boats, the big wheel on the bank
+     ===================================================================================== */
+  /* the bridge with two towers. The way runs along z over it; y = 0 is the top of its deck (the kit lays the road
+     itself, 8.6 m wide; the footways beside it are ours). She rides through the pointed arch of each tower (12.8 m wide,
+     10 m high). Blue chains hang from the towers to the banks, two walkways join the tops of the towers.
+     opts.span (between the towers, 46), opts.side (from a tower to the bank, 40), opts.rails: false = no railings.
+     The towers stand in the river down to y = −14. userData.towers = the z of the two towers (to ride through) */
+  MAKERS.bridge = function (grp, u, o) {
+    const span = o.span || 46, side = o.side || 40, rails = o.rails !== false, BL = '#62a8e2', BL_D = '#4a8cc6', SL = '#62708f';
+    const TD = 9, PX0 = 6.4, PX1 = 11, TOP = 30, ARCH = 10.5, zt = span / 2 + TD / 2, zEnd = zt + TD / 2 + side;
+    const G = geo('bridge' + [span, side, rails].join('_'), () => {
+      const wall = Wall(), parts = [], TS = '#f3ead8';
+      const tower = (zc) => {
+        [-1, 1].forEach((sg) => { // the two piers: windows all round but on the side of the road
+          const px = (sg * (PX0 + PX1)) / 2, pw = PX1 - PX0;
+          parts.push(gb(pw, TOP + 14, TD, STONE, px, (TOP - 14) / 2, zc), gb(pw + 0.3, 0.4, TD + 0.3, STONE_D, px, 0.2, zc));
+          boxTiles(wall, px, zc, pw, TD, 0.4, TOP - 1, [1, 2, 7], 2, TS, [sg > 0 ? '-x' : '+x']);
+        });
+        parts.push(gb(PX0 * 2, TOP - ARCH, TD - 0.8, STONE, 0, (TOP + ARCH) / 2, zc));                                   // the body over the way
+        boxTiles(wall, 0, zc, PX0 * 2, TD - 0.8, ARCH + 0.3, TOP - 1, [3, 1, 4], 2, TS, ['+x', '-x']);
+        const sh = new T.Shape();                                                                                     // the pointed arch
+        sh.moveTo(PX0, 6.2); sh.quadraticCurveTo(PX0, 9.9, 0, ARCH - 0.02); sh.quadraticCurveTo(-PX0, 9.9, -PX0, 6.2); sh.lineTo(-PX0, ARCH + 0.05); sh.lineTo(PX0, ARCH + 0.05); sh.closePath();
+        parts.push(ext(sh, TD - 0.8, 0, STONE_D, 0, 0, zc, 0, 0, 0, 1, 8));
+        parts.push(gb(PX1 * 2 + 1.6, 13, TD + 2.4, STONE_D, 0, -7.5, zc));                                             // its foot in the river, pointed against the stream
+        [-1, 1].forEach((sg) => parts.push(gb(5, 13, 5, STONE_D, sg * (PX1 + 0.8), -7.5, zc, 0, PI / 4, 0)));
+        // the top: a cornice, a tall slate roof with a gold point, four little towers at its corners
+        parts.push(gb(PX1 * 2 + 0.5, 0.7, TD + 0.5, STONE_D, 0, TOP - 0.65, zc), gb(PX1 * 2 - 0.4, 1.2, TD - 0.4, STONE, 0, TOP + 0.6, zc));
+        parts.push(pyramid(PX1 * 2 - 4, TD - 1.6, 9, SL, 0, TOP + 1.2, zc), gi(0.45, GOLD, 0, TOP + 10.4, zc, 1, 1.4, 1, 1), gp(0.06, 0.06, 1.6, 4, GOLD, 0, TOP + 9.6, zc));
+        [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+          const x = sx * (PX1 - 0.5), z = zc + sz * (TD / 2 - 0.5);
+          parts.push(gc(1.3, 1.3, 8, 8, STONE, x, TOP - 1, z), gc(1.5, 1.5, 0.4, 8, STONE_D, x, TOP + 3.1, z), gcone(1.55, 5.2, 8, SL, x, TOP + 5.9, z), gi(0.26, GOLD, x, TOP + 8.7, z, 1, 1.3, 1, 1));
+          for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + PI / 4; parts.push(gb(0.34, 1.3, 0.08, '#4c5a7e', x + Math.cos(a) * 1.29, TOP + 1.3, z + Math.sin(a) * 1.29, 0, -a + PI / 2, 0)); } // slit windows
+        }));
+      };
+      tower(-zt); tower(zt);
+      // the two walkways high up between the towers: blue beams with white crosses
+      [-1, 1].forEach((sg) => {
+        const x = sg * ((PX0 + PX1) / 2), xo = sg * ((PX0 + PX1) / 2 + 1.33);
+        parts.push(gb(2.6, 3.6, span, BL, x, 26.6, 0), gb(2.8, 0.3, span, WHITE, x, 24.75, 0), gb(2.8, 0.3, span, WHITE, x, 28.45, 0));
+        const n = 8, pw = span / n, ang = Math.atan2(3.3, pw), dl = Math.hypot(3.3, pw);
+        for (let i = 0; i < n; i++) { const z = -span / 2 + (i + 0.5) * pw; parts.push(gb(0.06, 0.2, dl, WHITE, xo, 26.6, z, ang, 0, 0), gb(0.06, 0.2, dl, WHITE, xo, 26.6, z, -ang, 0, 0)); }
+      });
+      // the chains: from the top of each tower down to the bank, with white hangers to the deck
+      [-1, 1].forEach((sz) => [-1, 1].forEach((sx) => {
+        const x = sx * ((PX0 + PX1) / 2), z0 = sz * (zt + TD / 2), z1 = sz * zEnd, pts = [];
+        for (let i = 0; i <= 6; i++) { const k = i / 6; pts.push([x, 2.2 + 21.5 * Math.pow(1 - k, 1.75), z0 + (z1 - z0) * k]); }
+        for (let i = 0; i < 6; i++) parts.push(tube(pts[i], pts[i + 1], 0.42, BL, 6));
+        for (let i = 1; i < 12; i++) { const k = i / 12, y = 2.2 + 21.5 * Math.pow(1 - k, 1.75); if (y > 2.8) parts.push(gp(0.05, 0.05, y - 1.2, 3, WHITE, x, 1.2 + (y - 1.2) / 2, z0 + (z1 - z0) * k)); }
+      }));
+      // the deck beside the road: footways, blue beams under them, railings; a little stone tower on each bank
+      const lenAll = zEnd * 2;
+      parts.push(gb(15.6, 1.3, lenAll, BL_D, 0, -1.05, 0));
+      [-1, 1].forEach((sg) => {
+        parts.push(gb(3.4, 0.22, lenAll, '#e2dbcd', sg * 6.0, -0.1, 0), gb(0.3, 0.32, lenAll, STONE_D, sg * 4.42, 0.02, 0), gb(0.5, 1.7, lenAll, BL, sg * 7.85, -0.6, 0));
+        if (rails) [[-span / 2, span / 2], [zt + TD / 2, zEnd], [-zEnd, -zt - TD / 2]].forEach(([a, b]) => {
+          parts.push(gb(0.14, 0.12, b - a, WHITE, sg * 7.6, 1.12, (a + b) / 2), gb(0.08, 0.08, b - a, BL, sg * 7.6, 0.6, (a + b) / 2));
+          for (let z = a + 1; z < b; z += 2.4) parts.push(gp(0.05, 0.05, 1.12, 4, BL, sg * 7.6, 0.56, z));
+        });
+        [-1, 1].forEach((sz) => { const z = sz * (zEnd - 1.5); parts.push(gb(3, 7.5, 3, STONE, sg * 9.1, 2.0, z), gb(3.4, 0.5, 3.4, STONE_D, sg * 9.1, 5.8, z), pyramid(3.2, 3.2, 3, SL, sg * 9.1, 6.0, z), gi(0.2, GOLD, sg * 9.1, 9.2, z, 1, 1.3, 1, 1)); });
+      });
+      return { facade: wall.geo(), solid: K.merge(parts) };
+    });
+    grp.add(new T.Mesh(G.facade, atlasMat()), new T.Mesh(G.solid, K.vmat()));
+    u.r = zEnd; u.h = TOP + 10.8; u.len = zEnd * 2; u.towers = [-zt, zt]; u.clear = { half: PX0, h: ARCH - 0.5 };
+  };
+
+  /* boats on the river: 0 a white boat for sightseeing (19 m) · 1 a little red tug with a yellow funnel (11 m).
+     Front = +Z, the water line is y = 0. It rocks by itself; whoever sails it moves the group */
+  MAKERS.boat = function (grp, u, o, rnd, seed) {
+    const v = o.variant === undefined ? seed % 2 : o.variant, L = v ? 11 : 19, HW = v ? 1.9 : 2.5, rock = new T.Group();
+    rock.add(mk('boat' + v, () => {
+      const s = new T.Shape(), b = L / 2, n = b - (v ? 3 : 4.5);
+      s.moveTo(-HW * 0.85, -b); s.quadraticCurveTo(-HW, -b, -HW, -b + 1.1); s.lineTo(-HW, n); s.quadraticCurveTo(-HW, b - 0.7, 0, b); s.quadraticCurveTo(HW, b - 0.7, HW, n); s.lineTo(HW, -b + 1.1); s.quadraticCurveTo(HW, -b, HW * 0.85, -b); s.closePath();
+      const top = v ? 1.0 : 1.25, parts = [];
+      // the hull in painted bands, each its own slice (a slice is two big triangles a side: paint cannot draw a line across it)
+      const bands = v ? [[-0.7, 0.08, INK], [0.08, top - 0.22, '#e3463f'], [top - 0.22, top, WHITE]] : [[-0.7, 0.08, '#e3463f'], [0.08, 0.32, WHITE], [0.32, 0.62, NAVY], [0.62, top, WHITE]];
+      bands.forEach(([y0, y1, col]) => parts.push(ext(s, y1 - y0, 0, col, 0, (y0 + y1) / 2, 0, PI / 2, 0, 0, 1, 6)));
+      parts.push(ext(s, 0.1, 0.06, v ? '#e8d4b0' : '#d9dee6', 0, top + 0.05, 0, PI / 2, 0, 0, 1, 6));
+      if (!v) { // a long cabin with a band of windows, seats on its roof, a little wheelhouse in front
+        const cl = L - 8, cz = -0.9;
+        parts.push(gb(HW * 2 - 0.7, 1.9, cl, WHITE, 0, top + 1.0, cz), gb(HW * 2 - 0.66, 0.9, cl - 0.6, GLASS, 0, top + 1.25, cz), gb(HW * 2 - 0.3, 0.16, cl + 0.6, '#8fd3ff', 0, top + 2.03, cz));
+        for (let z = cz - cl / 2 + 1.2; z < cz + cl / 2 - 0.5; z += 1.25) parts.push(gb(HW * 2 - 0.6, 0.9, 0.08, WHITE, 0, top + 1.25, z));
+        for (let z = cz - cl / 2 + 1; z < cz + cl / 2 - 2.5; z += 1.5) parts.push(gb(HW * 2 - 1.6, 0.35, 0.4, '#ff8fc0', 0, top + 2.3, z), gb(HW * 2 - 1.6, 0.4, 0.08, '#ff8fc0', 0, top + 2.55, z - 0.2));
+        [-1, 1].forEach((sg) => { parts.push(gb(0.06, 0.06, cl + 0.4, WHITE, sg * (HW - 0.2), top + 2.95, cz)); for (let z = cz - cl / 2; z <= cz + cl / 2 + 0.1; z += 1.6) parts.push(gp(0.03, 0.03, 0.85, 3, WHITE, sg * (HW - 0.2), top + 2.5, z)); });
+        parts.push(gb(1.8, 1.2, 1.3, WHITE, 0, top + 2.7, cz + cl / 2 - 0.9), gb(1.84, 0.5, 1.0, GLASS, 0, top + 2.85, cz + cl / 2 - 0.8), gb(2.0, 0.12, 1.5, NAVY, 0, top + 3.35, cz + cl / 2 - 0.9));
+        [-1, 1].forEach((sg) => [-2.5, 2.5].forEach((z) => parts.push(K.g(new T.TorusGeometry(0.26, 0.07, 4, 10), z > 0 ? '#e3463f' : '#ffffff', sg * (HW + 0.02), top + 0.9, cz + z, 0, PI / 2, 0))));
+      } else { // a wheelhouse, a funnel, old tyres hung on its sides
+        parts.push(gb(2.3, 1.7, 2.4, WHITE, 0, top + 0.9, -0.4), gb(2.34, 0.6, 2.1, GLASS, 0, top + 1.25, -0.3), gb(2.6, 0.14, 2.8, NAVY, 0, top + 1.82, -0.4));
+        parts.push(gc(0.42, 0.45, 1.8, 10, '#ffc93c', 0, top + 1.0, -2.6), gc(0.44, 0.44, 0.35, 10, INK, 0, top + 2.05, -2.6), gp(0.05, 0.05, 2.6, 4, INK, 0, top + 3.0, -0.9));
+        [-1, 1].forEach((sg) => [-3, -1, 1, 3].forEach((z) => parts.push(K.g(new T.TorusGeometry(0.3, 0.12, 4, 8), TYRE, sg * (HW + 0.12), top - 0.15, z, 0, PI / 2, 0))));
+        parts.push(K.g(new T.TorusGeometry(0.5, 0.16, 4, 10), TYRE, 0, 0.7, b + 0.05));
+      }
+      return parts;
+    }));
+    grp.add(rock);
+    u.r = HW; u.h = v ? 4.2 : 4.6; u.len = L; u.wid = HW * 2;
+    const ph = seed * 1.9;
+    u.update = function (dt, t) { rock.position.y = Math.sin(t * 1.1 + ph) * 0.06; rock.rotation.z = Math.sin(t * 0.9 + ph) * 0.025; rock.rotation.x = Math.sin(t * 0.7 + ph * 2) * 0.012; };
+  };
+
+  /* the big wheel on the bank: 56 m across (opts.d), thirty-two round cabins of pastel glass. It turns slowly
+     (opts.speed, radians a second). Its face is the x/y plane (seen from ±z); the legs hold it from behind (−z) */
+  MAKERS.wheel = function (grp, u, o) {
+    const R = (o.d || 56) / 2, hubY = R + 3.4, n = 32, spd = o.speed === undefined ? 0.03 : o.speed;
+    grp.add(mk('wheelStand' + R, () => {
+      const parts = [];
+      [-1, 1].forEach((sg) => parts.push(tube([sg * R * 0.36, 0.8, -R * 0.55], [sg * 0.7, hubY, -1.9], 0.8, WHITE, 8, 0.45), gc(1.5, 1.9, 1.4, 8, STONE_D, sg * R * 0.36, 0.7, -R * 0.55)));
+      parts.push(tube([0, hubY, -2.2], [0, hubY, 1.8], 1.0, '#e6ebf0', 10), tube([-R * 0.36, 7, -R * 0.55], [R * 0.36, 7, -R * 0.55], 0.32, WHITE, 6));
+      parts.push(gb(12, 0.8, 5, STONE_D, 0, 0.4, 4.7), gb(12, 0.08, 5, '#c9cfd6', 0, 0.84, 4.7), gb(12, 0.9, 0.1, '#8fd3ff', 0, 1.3, 7.1));
+      return parts;
+    }));
+    const spin = new T.Group();
+    spin.position.y = hubY; grp.add(spin);
+    spin.add(mk('wheelRim' + R, () => {
+      const parts = [K.g(new T.TorusGeometry(R, 0.34, 4, 64), WHITE, 0, 0, 0.95), K.g(new T.TorusGeometry(R, 0.34, 4, 64), WHITE, 0, 0, -0.95), K.g(new T.TorusGeometry(R * 0.94, 0.16, 3, 48), '#e3e9ee', 0, 0, 0)];
+      parts.push(gc(1.6, 1.6, 2.8, 12, '#dde3ea', 0, 0, 0, PI / 2), plate(1.0, 3.0, 10, GOLD, 0, 0, 0));
+      const pod = ['#ffc2d9', '#c9f0dc', '#d9ccff', '#fff0b0', '#bfe6ff', '#ffd6bd'];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU, ca = Math.cos(a), sa = Math.sin(a), zs = i % 2 ? 0.95 : -0.95;
+        parts.push(tube([ca * 1.4, sa * 1.4, zs * 0.7], [ca * R, sa * R, zs], 0.06, '#eef2f5', 3), gb(0.16, 0.16, 1.9, WHITE, ca * R, sa * R, 0));
+        parts.push(tube([ca * R, sa * R, 0], [ca * (R + 0.75), sa * (R + 0.75), 0], 0.1, WHITE, 4), gs(tint(GLASS, pod[i % pod.length], 0.85), ca * (R + 1.55), sa * (R + 1.55), 0, 1.0, 1.0, 1.85, 8, 5));
+      }
+      return parts;
+    }));
+    u.r = R; u.h = hubY + R + 2.6; u.hubY = hubY;
+    u.update = function (dt, t) { spin.rotation.z = -((t * spd) % TAU); };
+  };
+
+  /* =====================================================================================
+     the clock tower, the palace and its gates, the park
+     ===================================================================================== */
+  /* the face of the clock: drawn again when the minute changes (all clock towers share it) */
+  function clockTex() {
+    if (TEX.clock) return TEX.clock;
+    const cv = document.createElement('canvas'), c = cv.getContext('2d'), tex = new T.CanvasTexture(cv);
+    cv.width = cv.height = 256; tex.anisotropy = 4;
+    tex.userData.draw = function (h, m) {
+      c.clearRect(0, 0, 256, 256);
+      c.fillStyle = '#fffaee'; c.beginPath(); c.arc(128, 128, 127, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(120,110,150,.18)'; c.lineWidth = 2; for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU; c.beginPath(); c.moveTo(128 + Math.cos(a) * 20, 128 + Math.sin(a) * 20); c.lineTo(128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86); c.stroke(); }
+      c.strokeStyle = '#2f3b63'; c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 118, 0, TAU); c.stroke(); c.beginPath(); c.arc(128, 128, 90, 0, TAU); c.stroke();
+      c.fillStyle = '#2f3b63'; c.font = `700 22px ${K.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((tx, i) => { const a = (i / 12) * TAU - PI / 2; c.save(); c.translate(128 + Math.cos(a) * 104, 128 + Math.sin(a) * 104); c.rotate(a + PI / 2); c.fillText(tx, 0, 0); c.restore(); });
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU; c.beginPath(); c.arc(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92, i % 5 ? 1.6 : 3, 0, TAU); c.fill(); }
+      const hand = (a, len, wid, tip) => { c.save(); c.translate(128, 128); c.rotate(a); c.fillStyle = '#2f3b63'; c.beginPath(); c.moveTo(-wid / 2, 12); c.lineTo(-wid * 0.3, -len); c.lineTo(wid * 0.3, -len); c.lineTo(wid / 2, 12); c.fill(); c.fillStyle = tip; c.beginPath(); c.moveTo(0, -len - 10); c.lineTo(-wid, -len + 6); c.lineTo(wid, -len + 6); c.fill(); c.restore(); };
+      hand(((h % 12) + m / 60) * (TAU / 12), 52, 9, '#e0a92a'); hand((m / 60) * TAU, 76, 6, '#e0a92a');
+      c.fillStyle = '#e0a92a'; c.beginPath(); c.arc(128, 128, 8, 0, TAU); c.fill();
+      tex.needsUpdate = true;
+    };
+    tex.userData.draw(10, 10);
+    return (TEX.clock = tex);
+  }
+  /* a little white note (♪) for the bells; each sprite tints it */
+  const noteTex = () => TEX.note || (TEX.note = K.canvasTex(64, 64, (c) => {
+    c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(60,50,90,.5)'; c.lineWidth = 3;
+    c.beginPath(); c.ellipse(24, 47, 12, 9, -0.45, 0, TAU); c.fill(); c.stroke();
+    c.fillRect(32, 10, 5, 38); c.beginPath(); c.moveTo(37, 10); c.quadraticCurveTo(52, 16, 50, 32); c.quadraticCurveTo(46, 22, 37, 22); c.fill();
+  }));
+  /* the clock tower by the river, 52 m to its tip. Its four faces show the real time of day.
+     chime(secs): the faces light up and notes float out of the belfry (whoever calls it plays the bells) */
+  MAKERS.clocktower = function (grp, u, o, rnd, seed) {
+    const GS = '#ecd6a0', GS_D = '#d6bb7c', SL = '#56628a', W1 = 7.4, Y1 = 28, W2 = 8.6, Y2 = 36.6, W3 = 7.8, Y3 = 41, cy = (Y1 + Y2) / 2;
+    const G = geo('clocktower', () => {
+      const wall = Wall(), parts = [];
+      parts.push(gb(W1 + 1.6, 2, W1 + 1.6, STONE_D, 0, 1, 0), gb(W1, Y1 - 2, W1, GS, 0, (Y1 + 2) / 2, 0));
+      boxTiles(wall, 0, 0, W1, W1, 2, Y1 - 0.4, [3, 3, 9], 7, GS);
+      [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => parts.push(gb(0.8, Y1 - 2, 0.8, GS_D, (sx * W1) / 2, (Y1 + 2) / 2, (sz * W1) / 2))));
+      parts.push(gb(W2, Y2 - Y1, W2, GS, 0, (Y1 + Y2) / 2, 0), gb(W2 + 0.6, 0.6, W2 + 0.6, GS_D, 0, Y1 + 0.3, 0), gb(W2 + 0.6, 0.6, W2 + 0.6, GS_D, 0, Y2 - 0.3, 0));
+      parts.push(gb(W3, Y3 - Y2, W3, GS, 0, (Y2 + Y3) / 2, 0), gb(W3 + 0.5, 0.4, W3 + 0.5, GOLD, 0, Y3 + 0.2, 0));
+      for (let s = 0; s < 4; s++) {
+        const turn = (g) => { g.rotateY((s * PI) / 2); return g; }, z = W2 / 2 + 0.02, zb = W3 / 2 + 0.02;
+        parts.push(turn(gb(7.2, 0.36, 0.2, GOLD, 0, cy + 3.5, z)), turn(gb(7.2, 0.36, 0.2, GOLD, 0, cy - 3.5, z)), turn(gb(0.36, 7.36, 0.2, GOLD, 3.5, cy, z)), turn(gb(0.36, 7.36, 0.2, GOLD, -3.5, cy, z)));
+        parts.push(turn(K.g(new T.TorusGeometry(3.2, 0.18, 4, 32), GOLD, 0, cy, z + 0.08)));
+        [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => parts.push(turn(gi(0.36, GOLD, a * 2.95, cy + b * 2.95, z + 0.06, 1, 1, 0.5, 0))));
+        for (let i = -1; i <= 1; i++) { // the arches of the belfry
+          const x = i * 2.3;
+          parts.push(turn(gb(1.5, 2.6, 0.1, '#3d4a6e', x, Y2 + 1.9, zb)), turn(face('#3d4a6e', [x - 0.75, Y2 + 3.2, zb], [x + 0.75, Y2 + 3.2, zb], [x, Y2 + 3.95, zb])), turn(gb(0.22, 3.6, 0.2, GS_D, x + 1.15, Y2 + 2.0, zb)));
+        }
+        parts.push(turn(gb(1.4, 1.5, 0.9, GS, 0, Y3 + 2.3, W3 / 2 - 0.9)), turn(face(GS, [-0.7, Y3 + 3.05, W3 / 2 - 0.45], [0.7, Y3 + 3.05, W3 / 2 - 0.45], [0, Y3 + 3.9, W3 / 2 - 0.45])), turn(gb(0.7, 0.8, 0.1, '#3d4a6e', 0, Y3 + 2.3, W3 / 2 - 0.42))); // a dormer on each slope
+      }
+      parts.push(pyramid(W3 + 0.6, W3 + 0.6, 9.6, SL, 0, Y3 + 0.4, 0), gb(2.6, 1.8, 2.6, GS, 0, Y3 + 6.6, 0), gb(2.9, 0.25, 2.9, GOLD, 0, Y3 + 7.6, 0), gb(2.62, 0.9, 2.62, '#fff3c0', 0, Y3 + 6.6, 0));
+      parts.push(gcone(0.55, 3.6, 8, SL, 0, Y3 + 9.5, 0), gp(0.07, 0.07, 1.6, 4, GOLD, 0, Y3 + 11.8, 0), gi(0.3, GOLD, 0, Y3 + 12.7, 0, 1, 1, 1, 1));
+      [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => parts.push(gcone(0.45, 4.6, 6, SL, (sx * W3) / 2, Y3 + 2.4, (sz * W3) / 2), gi(0.16, GOLD, (sx * W3) / 2, Y3 + 4.8, (sz * W3) / 2, 1, 1, 1, 1))));
+      return { facade: wall.geo(), solid: K.merge(parts) };
+    });
+    grp.add(new T.Mesh(G.facade, atlasMat()), new T.Mesh(G.solid, K.vmat()));
+    // the faces: four discs on one material of their own (they glow while the bells ring)
+    const tex = clockTex(), mat = new T.MeshLambertMaterial({ map: tex, emissive: new T.Color('#ffc45a'), emissiveIntensity: 0 });
+    grp.add(new T.Mesh(geo('clockFaces', () => { const list = []; for (let s = 0; s < 4; s++) { const g = new T.CircleGeometry(3.05, 28); g.translate(0, cy, W2 / 2 + 0.09); g.rotateY((s * PI) / 2); list.push(g); } return K.merge(list); }), mat));
+    const notes = ['#ff8fc0', '#ffcf4a', '#7fc8ff', '#7fe0b0', '#c9a6ff', '#ff9d4d'].map((col) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: noteTex(), color: col, transparent: true, depthWrite: false })); sp.visible = false; grp.add(sp); return sp; });
+    shadow(grp, 6.5, 6.5, 0.22);
+    u.r = 4.6; u.h = Y3 + 13; u.faceY = cy;
+    let ct = -1, last = -1, acc = 1;
+    const dur = 3.6;
+    u.chime = function (secs) { ct = 0; u.dur = secs || dur; };
+    u.chiming = () => ct >= 0;
+    u.update = function (dt, t) {
+      acc += dt;
+      if (acc >= 1) { acc = 0; const d = new Date(), k = d.getHours() * 60 + d.getMinutes(); if (k !== last) { last = k; tex.userData.draw(d.getHours(), d.getMinutes()); } }
+      if (ct < 0) return;
+      ct += dt;
+      const D = u.dur || dur;
+      mat.emissiveIntensity = 0.55 * Math.max(0, Math.sin(Math.min(1, ct / D) * PI));
+      notes.forEach((sp, i) => {
+        const k = (ct - i * 0.42) / 2.4;
+        sp.visible = k > 0 && k < 1;
+        if (!sp.visible) return;
+        const a = (i / notes.length) * TAU + seed;
+        sp.position.set(Math.cos(a) * (4.6 + k * 2.5) + Math.sin(k * 7 + i) * 0.7, Y2 + 2 + k * 9, Math.sin(a) * (4.6 + k * 2.5));
+        sp.scale.setScalar(2.8 + k * 1.8); sp.material.opacity = Math.sin(k * PI);
+      });
+      if (ct > D + 2.6) { ct = -1; mat.emissiveIntensity = 0; notes.forEach((sp) => (sp.visible = false)); }
+    };
+  };
+
+  /* the palace at the end of the park: a long front of pale stone (opts.w, 72 m), three floors of tall windows, columns
+     and a pediment over the balcony with its red cloth, the flag on the roof (it waves). Its front looks along +Z */
+  MAKERS.palace = function (grp, u, o) {
+    const W = o.w || 72, D = 16, H0 = 5.6, H = H0 + 9.8, zf = D / 2, PS = '#f3ead6', PS_D = '#dccfb0', wing = 12, PZ = zf + 3.2;
+    const G = geo('palace' + W, () => {
+      const wall = Wall(), parts = [], nb = Math.max(3, Math.round((W - wing * 2) / 3.7));
+      parts.push(gb(W, H, D, PS, 0, H / 2, 0), gb(W + 0.4, 0.5, D + 0.4, PS_D, 0, 0.25, 0));
+      panel(wall, [-W / 2 + wing, 0.5, zf + 0.03], 1, 0, W - wing * 2, H0 - 0.5, nb, 1, 5, PS);
+      panel(wall, [-W / 2 + wing, H0, zf + 0.03], 1, 0, W - wing * 2, H - H0, nb, 2, 4, PS);
+      [-1, 1].forEach((sg) => { // the end parts stand forward
+        const cx = sg * (W / 2 - wing / 2);
+        parts.push(gb(wing, H + 0.6, 1.6, PS, cx, (H + 0.6) / 2, zf + 0.8));
+        panel(wall, [cx - wing / 2, 0.5, zf + 1.63], 1, 0, wing, H0 - 0.5, 3, 1, 5, PS); panel(wall, [cx - wing / 2, H0, zf + 1.63], 1, 0, wing, H - H0, 3, 2, 4, PS);
+        panel(wall, sg > 0 ? [W / 2 + 0.03, 0.5, zf] : [-W / 2 - 0.03, 0.5, -zf], 0, -sg, D, H0 - 0.5, 4, 1, 5, PS); panel(wall, sg > 0 ? [W / 2 + 0.03, H0, zf] : [-W / 2 - 0.03, H0, -zf], 0, -sg, D, H - H0, 4, 2, 4, PS);
+        [-1, 1].forEach((k) => parts.push(gb(0.7, H - H0, 0.3, PS_D, cx + k * (wing / 2 - 0.35), (H + H0) / 2, zf + 1.75)));
+        parts.push(gb(wing + 0.6, 1.0, 0.5, PS, cx, H + 1.0, zf + 1.4));
+      });
+      // the cornice, a parapet with little urns, the roof
+      parts.push(gb(W + 0.6, 0.6, D + 0.6, PS_D, 0, H + 0.3, 0), gb(W - wing * 2, 0.9, 0.36, PS, 0, H + 1.05, zf + 0.1), gb(W - wing * 2, 0.3, 0.06, PS_D, 0, H + 1.0, zf + 0.3), gb(W - 1, 0.5, D - 1, '#bdb7ac', 0, H + 0.85, 0));
+      for (let x = -W / 2 + 3; x <= W / 2 - 3 + 0.01; x += 6) parts.push(gi(0.32, PS, x, H + 1.85, zf + 0.12, 1, 1.4, 1, 0));
+      parts.push(gb(26, 2.2, D - 4, PS, 0, H + 1.7, -1), gb(26.4, 0.4, D - 3.6, PS_D, 0, H + 2.9, -1));
+      // the middle: a ground floor that stands forward (the balcony is on its top), six columns, a pediment
+      parts.push(gb(24, H0, 3.2, PS, 0, H0 / 2, zf + 1.6), gb(24.4, 0.4, 3.6, PS_D, 0, H0 + 0.2, zf + 1.6));
+      panel(wall, [-12, 0.5, PZ + 0.03], 1, 0, 24, H0 - 0.9, 6, 1, 5, PS);
+      for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 3.9; parts.push(gc(0.5, 0.56, H - H0 - 0.8, 12, '#fbf5e8', x, (H + H0) / 2, PZ - 0.9), gb(1.3, 0.4, 1.3, PS_D, x, H - 0.2, PZ - 0.9), gb(1.3, 0.4, 1.3, PS_D, x, H0 + 0.6, PZ - 0.9)); }
+      parts.push(gb(24.4, 1.3, 3.2, PS, 0, H + 0.65, zf + 1.6), gb(24.6, 0.3, 3.4, PS_D, 0, H + 1.35, zf + 1.6));
+      const ped = new T.Shape(); ped.moveTo(-12.3, 0); ped.lineTo(12.3, 0); ped.lineTo(0, 3.6); ped.closePath();
+      parts.push(ext(ped, 3.0, 0.08, PS, 0, H + 1.5, zf + 1.6), face(PS_D, [-10, H + 1.75, PZ + 0.1], [10, H + 1.75, PZ + 0.1], [0, H + 4.65, PZ + 0.1]));
+      parts.push(gb(10, 1.0, 0.3, PS, 0, H0 + 0.9, PZ - 0.1), gb(6.8, 1.2, 0.06, '#d6334a', 0, H0 + 0.75, PZ + 0.06), gb(6.8, 0.14, 0.08, GOLD, 0, H0 + 0.12, PZ + 0.08), gb(6.8, 0.1, 0.08, GOLD, 0, H0 + 1.33, PZ + 0.08));
+      return { facade: wall.geo(), solid: K.merge(parts) };
+    });
+    grp.add(new T.Mesh(G.facade, atlasMat()), new T.Mesh(G.solid, K.vmat()));
+    const fl = S.make('flag', { h: 7, w: 3.4, seed: 3 });
+    fl.position.set(0, H + 3.1, -1); grp.add(fl);
+    u.r = W / 2; u.h = H + 10; u.w = W; u.d = D; u.front = PZ;
+    u.update = fl.userData.update;
+  };
+
+  /* the gates of the palace: black iron and gold between stone piers, opts.w wide (13; the way passes through), railings
+     opts.wing m long to each side. Its front (+Z) looks at whoever comes; open() swings the two leaves away (−Z), close() */
+  MAKERS.gates = function (grp, u, o) {
+    const w = o.w || 13, wing = o.wing === undefined ? 20 : o.wing, GH = 4.6, RH = 3.0, PW = 1.6;
+    grp.add(mk('gatesStone' + w + '_' + wing, () => {
+      const parts = [K.g(new T.TorusGeometry(w / 2, 0.14, 4, 24, PI), IRON, 0, GH + 0.25, 0, 0, 0, 0, 1, 0.34, 1)];
+      [-1, 1].forEach((sg) => {
+        const px = sg * (w / 2 + PW / 2);
+        parts.push(gb(PW, 6.2, PW, STONE_L, px, 3.1, 0), gb(PW + 0.3, 0.4, PW + 0.3, STONE_D, px, 6.3, 0), gb(PW + 0.3, 0.5, PW + 0.3, STONE_D, px, 0.25, 0), gc(0.42, 0.3, 0.6, 8, GOLD, px, 6.8, 0), gi(0.5, GOLD, px, 7.5, 0, 1, 1.1, 1, 1));
+        if (wing > 0) {
+          parts.push(gb(wing, 0.45, 0.7, STONE_D, sg * (w / 2 + PW + wing / 2), 0.225, 0));
+          for (let x = w / 2 + PW + 6; x < w / 2 + PW + wing - 0.5; x += 6) parts.push(gb(0.8, 3.8, 0.8, STONE_L, sg * x, 1.9, 0), gi(0.32, GOLD, sg * x, 4.0, 0, 1, 1, 1, 1));
+        }
+      });
+      parts.push(K.g(new T.TorusGeometry(0.85, 0.12, 4, 16), GOLD, 0, GH + 2.6, 0), gi(0.5, GOLD, 0, GH + 2.6, 0, 1, 1, 0.4, 1));
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; parts.push(gb(0.12, 0.55, 0.12, GOLD, Math.cos(a) * 1.25, GH + 2.6 + Math.sin(a) * 1.25, 0, 0, 0, a - PI / 2)); }
+      return parts;
+    }));
+    if (wing > 0) grp.add(new T.Mesh(geo('gatesRail' + w + '_' + wing, () => { const a = ironPanel(wing, RH), b = ironPanel(wing, RH); a.translate(-(w / 2 + PW + wing), 0.45, 0); b.translate(w / 2 + PW, 0.45, 0); return K.merge([a, b]); }), ironMat(false)));
+    const leaf = (sg) => {
+      const hinge = new T.Group(), g = geo('gateLeaf' + w + sg, () => { const p = ironPanel(w / 2, GH, true); p.translate(sg > 0 ? -w / 2 : 0, 0.1, 0); return p; });
+      hinge.position.x = (sg * w) / 2; hinge.add(new T.Mesh(g, ironMat(true))); grp.add(hinge);
+      return hinge;
+    };
+    const right = leaf(1), left = leaf(-1);
+    shadow(grp, w / 2 + PW + wing, 0.9, 0.16);
+    u.r = w / 2 + PW + wing; u.h = 8; u.inner = w; u.isOpen = false;
+    let k = 0;
+    u.open = function () { u.isOpen = true; };
+    u.close = function () { u.isOpen = false; };
+    u.update = function (dt) { k = damp(k, u.isOpen ? 1 : 0, 2.2, dt); right.rotation.y = -k * 1.45; left.rotation.y = k * 1.45; };
+  };
+
+  /* a striped deckchair on the grass of the park (front = +Z): green, red, blue or yellow and pink stripes (seed) */
+  MAKERS.deckchair = function (grp, u, o, rnd, seed) {
+    const v = seed % 4, cols = [['#3fae6a', '#ffffff'], ['#e3463f', '#ffffff'], ['#4a86c8', '#ffffff'], ['#ffc93c', '#ff8fc0']][v];
+    grp.add(mk('deckchair' + v, () => {
+      const wood = '#c99a64', parts = [], sling = [], pts = [[0.98, -0.36], [0.68, -0.2], [0.4, 0.0], [0.33, 0.2], [0.46, 0.42]];
+      [-1, 1].forEach((sg) => parts.push(tube([sg * 0.31, 0, 0.5], [sg * 0.31, 1.0, -0.4], 0.028, wood, 4), tube([sg * 0.31, 0, -0.42], [sg * 0.31, 0.56, 0.22], 0.024, wood, 4), tube([sg * 0.31, 0.46, 0.46], [sg * 0.31, 0.5, 0.02], 0.022, wood, 4)));
+      parts.push(gb(0.66, 0.05, 0.05, wood, 0, 1.0, -0.4), gb(0.66, 0.05, 0.05, wood, 0, 0.46, 0.46), gb(0.66, 0.04, 0.04, wood, 0, 0.04, 0.5), gb(0.66, 0.04, 0.04, wood, 0, 0.04, -0.42));
+      for (let i = 0; i < pts.length - 1; i++) { const [y0, z0] = pts[i], [y1, z1] = pts[i + 1], l = Math.hypot(y1 - y0, z1 - z0); sling.push(K.g(new T.BoxGeometry(0.58, 0.02, l + 0.02, 6, 1, 1), WHITE, 0, (y0 + y1) / 2, (z0 + z1) / 2, -Math.atan2(y1 - y0, z1 - z0))); } // six columns: one per stripe
+      parts.push(paintWhere(K.merge(sling), (x) => cols[((Math.floor((x + 0.29) / 0.0967) % 2) + 2) % 2]));
+      return parts;
+    }));
+    shadow(grp, 0.42, 0.55, 0.2);
+    u.r = 0.45; u.h = 1.05;
+  };
+
+  /* =====================================================================================
+     the little airport where she lands, and a plane
+     ===================================================================================== */
+  /* a terminal of glass and white under a roof that hangs over, a control tower, the flag, the welcome on a plate.
+     Its front looks along +Z (beside the way, facing it). opts.text = the words on the plate */
+  MAKERS.airport = function (grp, u, o) {
+    const W = 28, D = 12, H = 6.5, tx = W / 2 - 3.2, tz = -2.5;
+    grp.add(mk('airport', () => {
+      const parts = [gb(W, H, D, '#f6f3ec', 0, H / 2, 0), gb(W + 0.4, 0.4, D + 0.4, '#d9d2c4', 0, 0.2, 0), gb(W - 4, H - 1.8, 0.08, GLASS, 0, (H - 1.8) / 2 + 0.4, D / 2 + 0.03)];
+      for (let x = -W / 2 + 2; x <= W / 2 - 2 + 0.01; x += 2) parts.push(gb(0.16, H - 1.8, 0.14, WHITE, x, (H - 1.8) / 2 + 0.4, D / 2 + 0.06));
+      parts.push(gb(W - 4, 0.14, 0.12, WHITE, 0, 2.9, D / 2 + 0.06), gb(W + 2.4, 0.45, D + 4, WHITE, 0, H + 0.22, 1.4, -0.05), gb(W + 2.5, 0.3, 0.3, '#5aa9ff', 0, H + 0.12, D / 2 + 3.4, -0.05));
+      parts.push(gb(4.2, 2.8, 0.1, '#bfe6f7', 0, 1.8, D / 2 + 0.12), gb(0.1, 2.8, 0.14, WHITE, 0, 1.8, D / 2 + 0.16));       // the sliding door
+      // the control tower: a shaft, a room of glass, a blue roof, a red and white ball on a mast
+      parts.push(gc(1.3, 1.7, 14, 10, '#f6f3ec', tx, 7, tz), gc(2.9, 2.9, 0.4, 10, WHITE, tx, 14.2, tz), gc(2.7, 2.3, 2.4, 10, '#8fcbea', tx, 15.6, tz), gc(3.1, 2.7, 0.5, 10, '#5aa9ff', tx, 17.05, tz), gp(0.05, 0.05, 2, 4, IRON, tx, 18.3, tz), gs('#ff6b6b', tx, 19.3, tz, 0.3, 0.3, 0.3, 8, 6));
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; parts.push(gb(0.12, 2.4, 0.12, WHITE, tx + Math.cos(a) * 2.55, 15.6, tz + Math.sin(a) * 2.55)); }
+      // a windsock on a pole
+      parts.push(gp(0.05, 0.06, 5, 5, IRON, -W / 2 - 6, 2.5, -3), K.g(new T.CylinderGeometry(0.32, 0.16, 1.8, 8, 1, true), '#ff9d4d', -W / 2 - 5.1, 4.7, -3, 0, 0, PI / 2 + 0.25));
+      paintWhere(parts[parts.length - 1], (x) => (Math.floor((x + W / 2 + 6) / 0.45) % 2 ? WHITE : null));
+      return parts;
+    }));
+    const fl = S.make('flag', { h: 9, w: 2.6, seed: 2 });
+    fl.position.set(-W / 2 - 2.5, 0, D / 2 + 1); grp.add(fl);
+    const sign = K.sign(o.text || 'ברוכה הבאה ללונדון!', { h: 1.15, bg: '#2f6fd6', fg: '#ffffff', border: '#ffffff' });
+    if (sign.userData.w > W - 6) sign.scale.setScalar((W - 6) / sign.userData.w);
+    sign.position.set(0, H + 1.15, D / 2 + 3.25); sign.rotation.x = -0.05; grp.add(sign);
+    shadow(grp, W / 2 + 2, D / 2 + 2, 0.18);
+    u.r = W / 2 + 4; u.h = 19.6; u.w = W; u.d = D;
+    u.update = fl.userData.update;
+  };
+
+  /* a small passenger plane, white with a sky-blue line and a pink tail with a white star, 25 m long. Front = +Z */
+  MAKERS.plane = function (grp, u, o) {
+    grp.add(mk('plane', () => {
+      const Y = 2.7, nose = gs(WHITE, 0, Y, 9, 1.55, 1.55, 2.7, 14, 8);
+      paintWhere(nose, (x, y, z) => (z > 9.7 && z < 10.9 && y > Y + 0.4 && y < Y + 1.3 ? '#34507a' : null)); // the windows of the cockpit
+      const parts = [gc(1.55, 1.55, 18, 14, WHITE, 0, Y, 0, PI / 2), nose, K.g(new T.CylinderGeometry(0.4, 1.55, 5.6, 14), WHITE, 0, Y + 0.35, -11.8, -PI / 2, 0, 0)];
+      [-1, 1].forEach((sg) => {
+        parts.push(gb(0.06, 0.24, 17, '#5aa9ff', sg * 1.53, Y - 0.25, 0));
+        for (let z = -7; z <= 7.01; z += 1.0) parts.push(gb(0.06, 0.34, 0.24, '#34507a', sg * 1.53, Y + 0.3, z));
+        const wing = new T.Shape(); wing.moveTo(sg * 1.2, 2.6); wing.lineTo(sg * 12, -2.4); wing.lineTo(sg * 12, -3.9); wing.lineTo(sg * 1.2, -2.4); wing.closePath();
+        parts.push(ext(wing, 0.28, 0.04, '#e9eef4', 0, Y - 0.8, 0, PI / 2, 0, 0), gb(0.14, 1.3, 1.3, '#ff8fc0', sg * 12.05, Y - 0.2, -3.4));
+        const st = new T.Shape(); st.moveTo(sg * 0.4, -11.2); st.lineTo(sg * 4.8, -13.5); st.lineTo(sg * 4.8, -14.4); st.lineTo(sg * 0.4, -13.7); st.closePath();
+        parts.push(ext(st, 0.18, 0.03, '#e9eef4', 0, Y + 0.7, 0, PI / 2, 0, 0));
+        parts.push(gc(0.72, 0.62, 2.9, 12, '#dfe5ec', sg * 4.8, Y - 1.25, 0.6, PI / 2), plate(0.56, 0.06, 12, '#4a5a70', sg * 4.8, Y - 1.25, 2.06), gb(0.2, 0.8, 1.8, '#dfe5ec', sg * 4.8, Y - 0.75, 0.2));
+        parts.push(gb(0.16, 1.6, 0.16, '#9aa3ad', sg * 2.3, 1.1, -1.2), disc(0.42, 0.3, 10, TYRE, sg * 2.3, 0.42, -1.0), disc(0.42, 0.3, 10, TYRE, sg * 2.3, 0.42, -1.6));
+      });
+      const fin = new T.Shape(); fin.moveTo(-9.4, Y + 1.0); fin.lineTo(-14.2, Y + 1.0); fin.lineTo(-15.2, Y + 5.6); fin.lineTo(-13.1, Y + 5.6); fin.closePath();
+      parts.push(ext(fin, 0.3, 0.05, '#ff8fc0', 0, 0, 0, 0, -PI / 2, 0));
+      const star = new T.Shape(); for (let i = 0; i < 10; i++) { const a = (i * PI) / 5, r = i % 2 ? 0.38 : 0.9; star[i ? 'lineTo' : 'moveTo'](-13.2 + Math.sin(a) * r, Y + 3.5 + Math.cos(a) * r); } star.closePath();
+      parts.push(ext(star, 0.42, 0, WHITE, 0, 0, 0, 0, -PI / 2, 0));
+      parts.push(gb(0.06, 1.8, 0.9, '#d5dbe2', -1.53, Y - 0.1, 7.4), gb(0.16, 1.7, 0.16, '#9aa3ad', 0, 1.0, 8.2), disc(0.34, 0.24, 10, TYRE, 0, 0.34, 8.2));
+      return parts;
+    }));
+    shadow(grp, 9, 12, 0.2);
+    u.r = 12.5; u.h = 8.4; u.len = 25;
+  };
+
+  /* =====================================================================================
      make(kind, opts) → THREE.Group      opts.seed picks the variant (colours, the face…)
+     ---------------------------------------------------------------------------------
+     terrace     opts.n (houses, 5.6 m each), opts.floors (3), opts.d (8), opts.style 'brick' | 'pastel', opts.shop (which
+                 house is the tea room, −1: none); userData.w / .d. Its front (doors) looks along +Z, centred on x
+     phonebox    ring() (it shakes: somebody is calling)            postbox · lamp (two baskets of flowers)
+     bus · cab   drive(dt, speed) turns the wheels; userData.len / .wid
+     umbrella · teacup     treasures: collect(), reset(), userData.gone / .value (3); opts.y, opts.halo, opts.shadow
+     guard       salute(secs), saluting(); opts.march: walk(dt, speed) moves his legs too
+     sentrybox   the little house a guard stands in front of
+     corgi       mode('walk' | 'sit') + userData.speed, or walk(dt, speed); turn(rad), bark(secs), cheer(on), bump();
+                 opts.size (1.3), opts.crown
+     flag        it waves; opts.h (pole), opts.w (cloth), opts.pole: false
+     bridge      the bridge with two towers to ride through (the way along z, y = 0 = the deck); opts.span, opts.side,
+                 opts.rails; userData.towers (z of each tower), .len, .clear { half, h }
+     boat        0 sightseeing · 1 tug (opts.variant); rocks by itself; userData.len
+     wheel       the big wheel, turning; opts.d, opts.speed; userData.hubY
+     clocktower  shows the real time; chime(secs), chiming(); userData.faceY
+     palace      opts.w; the flag on it waves; userData.front (z of its balcony)
+     gates       open(), close(), userData.isOpen; opts.w (inner, 13), opts.wing (railings to each side, 20)
+     deckchair   striped (seed)
+     airport     opts.text (the welcome plate); the flag waves      plane  parked, 25 m
      ===================================================================================== */
   S.make = function (kind, opts) {
     ready();
@@ -709,5 +1153,25 @@
       list.forEach((g) => g.dispose());
       return out;
     });
+  };
+  /* many models standing still, merged: one mesh per material (shadows, glows and notes are left out).
+     list = [{ kind, opts, x, y, z, ry }] in the coordinates of the group it returns. What moves in them stands still. */
+  S.merged = function (list) {
+    ready();
+    const byMat = new Map(), grp = new T.Group();
+    list.forEach((e) => {
+      const m = S.make(e.kind, e.opts || {});
+      m.position.set(e.x || 0, e.y || 0, e.z || 0); m.rotation.y = e.ry || 0;
+      m.userData.update(0, 0); m.updateMatrixWorld(true);
+      m.traverse((c) => {
+        if (!c.isMesh || !c.visible || (c.material.transparent && !c.material.alphaTest) || !c.geometry.attributes.normal) return;
+        const g = c.geometry.clone(); g.applyMatrix4(c.matrixWorld);
+        if (!byMat.has(c.material)) byMat.set(c.material, []);
+        byMat.get(c.material).push(g);
+      });
+    });
+    byMat.forEach((geoms, mat) => { grp.add(new T.Mesh(K.merge(geoms), mat)); geoms.forEach((g) => g.dispose()); });
+    grp.userData = { kind: 'merged', r: 0, h: 0, update: NOOP };
+    return grp;
   };
 })();
