@@ -120,6 +120,10 @@
       gem(s) { star(s + 8, lane(), 0, 'gem'); },
       walkers(s) { const d = side(); for (let i = 0; i < 2; i++) items.push({ type: 'walker', kind: 'walker', s: s + 12 + i * 9, lat: (i ? -d : d) * 1.2, y: 0, v: -1.1, minS: s - 4, seed: (rnd() * 1e6) | 0 }); items.push({ type: 'hint', s: s - 6, hint: 'bell' }); line(s + 2, 3, 0); },
       cyclist(s) { items.push({ type: 'cyclist', kind: 'cyclist', s: s + 34, lat: -1.5, y: 0, v: -4, seed: (rnd() * 1e6) | 0 }); line(s + 2, 6, 1.6); },
+      /* star patterns: something to ride for where there is nothing to ride around */
+      steps(s) { const d = side(); for (let i = 0; i < 3; i++) line(s + 2 + i * 7, 3, (i - 1) * d * 1.75, 2.4); },                              // three short rows, each one lane further
+      diamond(s) { [[0], [-0.9, 0.9], [-1.75, 0, 1.75], [-0.9, 0.9], [0]].forEach((row, i) => row.forEach((l) => star(s + 4 + i * 3.2, l, 0, i === 2 && !l ? 'gem' : 'star'))); }, // with a gem in its middle
+      sweep(s) { const a = lane(), b = other(a); for (let i = 0; i < 8; i++) { const k = i / 7; star(s + 2 + i * 2.8, a + (b - a) * k * k * (3 - 2 * k)); } }, // a slow curve from one lane over to another
     };
     const zone = (z) => {
       let s = z.a, i = 0, last = '', bag = [];
@@ -146,8 +150,9 @@
     level(api) {
       const kit = api.kit(), L = api.L, cr = api.data.cross || [];
       const teach = ['line', 'zig', 'cones', 'jumpstars', 'puddle', 'pigeons'];
-      const street = ['cones', 'puddle', 'pigeons', 'bins', 'barrier', 'scooter', 'cat', 'ball', 'zig', 'jumpstars', 'bigstar', 'line', 'heart', 'gem'];
-      const path = ['cyclist', 'scooter', 'jumpstars', 'bigstar', 'cones', 'cyclist', 'puddle', 'zig', 'gem'];
+      // (few solid things, so that she can ride fast; star patterns keep the way full)
+      const street = ['steps', 'puddle', 'pigeons', 'bins', 'barrier', 'diamond', 'cat', 'ball', 'zig', 'jumpstars', 'bigstar', 'line', 'heart', 'gem'];
+      const path = ['cyclist', 'scooter', 'jumpstars', 'bigstar', 'sweep', 'cyclist', 'puddle', 'zig', 'gem'];
       const walk = ['walkers', 'line', 'walkers'], easy = ['zig', 'jumpstars', 'line', 'heart'];
       const END = L - 50; // the last metres belong to the runway of stars
       const zones = [{ a: 12, b: 44, list: ['line'] }];
@@ -334,6 +339,8 @@
     let things = [], lights = [], crossings = [], friends = [], ambient = [], level = [], corners = [];
     /* how fast she may go when she has to stand still d metres ahead: gently near the stop, firmly from far away */
     const stopV = (d) => (d <= 12 ? Math.sqrt(Math.max(0, 4.2 * (d - 0.15))) : Math.sqrt(49.8 + 14 * (d - 12)));
+    const RED_WAIT = 2.5, RED_HOLD = 1.5; // the one red light of a ride: seconds she waits · metres before the line at which the avenue gets its red
+    const BUMP_KEEP = 0.55; // a bump: the part of her speed she keeps
     let streetIdx = -1, chips = [];
     const tmp = {}, tmp2 = {};
     const camPos = new T.Vector3(), camLook = new T.Vector3(), v3 = new T.Vector3();
@@ -464,10 +471,11 @@
         obj.visible = false; scene.add(obj); things.push(it);
       });
 
-      // the big crossings: a light on her side, and traffic on the avenue
-      (data.cross || []).forEach((c) => {
-        const X = { n: c.n, s0: c.s0, s1: c.s1, stopS: c.s0 - 4.5, green: false, waiting: false, timer: 0, told: false, cars: [], spawn: [0.2, 1.1], poles: [] };
-        [[X.stopS + 1.2, 3.5], [c.s1 + 1.5, 3.5]].forEach(([s, lat]) => { const p = make('light'); place(p, s, lat, 0, true); scene.add(p); X.poles.push(p); if (p.userData.set) p.userData.set('red'); });
+      // the big crossings: a light on her side, and traffic on the avenue. She stops for a red light once in a ride,
+      // at the first crossing; every later one is a green wave: her light is green from afar and the avenue waits at its own red
+      (data.cross || []).forEach((c, i) => {
+        const X = { n: c.n, s0: c.s0, s1: c.s1, stopS: c.s0 - 4.5, green: i > 0, wave: i > 0, waiting: false, timer: 0, told: false, cars: [], spawn: [0.2, 1.1], poles: [] };
+        [[X.stopS + 1.2, 3.5], [c.s1 + 1.5, 3.5]].forEach(([s, lat]) => { const p = make('light'); place(p, s, lat, 0, true); scene.add(p); X.poles.push(p); if (p.userData.set) p.userData.set(X.green ? 'green' : 'red'); });
         crossings.push(X);
       });
 
@@ -654,8 +662,7 @@
     }
     function bump(it) {
       if (g.hurtT > 0) return;
-      g.hurtT = 1.3; g.wobble = 1; g.v *= 0.3; g.bumps++; g.combo = 0;
-      g.want = Math.min(g.want, CRUISE); // after a bump she sets off again at the easy speed
+      g.hurtT = 1.3; g.wobble = 1; g.v *= BUMP_KEEP; g.bumps++; g.combo = 0; // (g.want stays: the bike picks up again by itself to the speed she chose)
       sfx.bump(); pop('אופס!', 'oops');
       if (it && it.obj.userData.bump) it.obj.userData.bump(it.lat >= g.lat ? 1 : -1);
     }
@@ -699,18 +706,19 @@
           if (!X.green) {
             vT = Math.min(vT, stopV(dist));
             if (dist < 30 + g.v * 2.4 && !X.told) { X.told = true; say(`${ICON.red}<b>אור אדום</b><small>עוצרים ומחכים</small>`, 2400, 'light'); sfx.red(); }
-            if (dist < 0.5 && g.v < 0.25 && !X.waiting) { X.waiting = true; X.timer = 4.4; g.v = 0; }
+            if (dist < RED_HOLD) X.hold = true; // the cars get their red as she rolls up to the line: the last ones pass while she waits
+            if (dist < 0.5 && g.v < 0.25 && !X.waiting) { X.waiting = true; X.timer = RED_WAIT; g.v = 0; }
             if (X.waiting) {
               vT = 0; X.timer -= dt;
-              X.hold = X.timer < 2.4; // the cars get their red a little before she gets her green
               const busy = X.cars.some((c) => { const f = c.u * c.dir; return f > -9 && f < 12 + c.len; });
               if (X.timer <= 0 && (!busy || X.timer < -4)) { X.waiting = false; X.green = true; g.want = Math.max(g.want, CRUISE); X.poles.forEach((p) => p.userData.set && p.userData.set('green')); say(`${ICON.green}<b>ירוק!</b><small>ממשיכים</small>`, 1500, 'light go'); sfx.green(); }
             }
-          }
+          } else if (X.wave && !X.told && dist < 14 + g.v * 1.5) { X.told = true; say(`${ICON.green}<b>ירוק!</b>`, 1200, 'light go'); sfx.green(); } // a green wave: she rides on
           if (g.s > X.s1 + 2) X.passed = true;
         }
         vT = Math.min(vT, g.mode === 'arrive' ? Math.sqrt(Math.max(0, 4.8 * (L - 0.6 - g.s))) : stopV(L - 0.6 - g.s));
-        if (g.hurtT > 0) { g.hurtT -= dt; vT = Math.min(vT, CRUISE * 0.75); }
+        if (g.hurtT > 0) g.hurtT -= dt;
+        if (g.wobble > 0) vT = Math.min(vT, Math.max(g.v, CRUISE * 0.75)); // after a bump: while she wobbles (0.6 s) she does not pick up speed, then the bike goes back to the speed she chose
         g.wobble = Math.max(0, g.wobble - dt * 1.6);
         g.v = g.v < vT ? Math.min(vT, g.v + (g.v < CRUISE ? 4.5 : 9) * dt) : Math.max(vT, g.v - 14 * dt);
         g.moved = g.v * dt; // how far she goes in this frame (nothing on the way is skipped, however fast she is)
@@ -865,21 +873,26 @@
       }
     }
 
+    /* a car on the avenue of a crossing: lanes 0 and 1 drive one way, 2 and 3 the other; front = metres before (−) her way */
+    function addCar(X, lane, front) {
+      const dir = lane < 2 ? 1 : -1, kind = rnd() < 0.14 ? 'bus' : rnd() < 0.2 ? 'taxi' : 'car';
+      const obj = make(kind, { seed: (rnd() * 1e6) | 0 });
+      scene.add(obj);
+      X.cars.push({ obj, lane, dir, u: front * dir, v: 8.5 + rnd() * 2.5, len: kind === 'bus' ? 13 : 6.4 });
+    }
     function updateTraffic(dt) {
       crossings.forEach((X) => {
         const near = g.s > X.s0 - 260 && g.s < X.s1 + 45;
         if (!near) { if (X.cars.length && g.s > X.s1 + 45) { X.cars.forEach((c) => scene.remove(c.obj)); X.cars = []; } return; }
         const W = X.s1 - X.s0, laneS = [X.s0 + W * 0.2, X.s0 + W * 0.38, X.s0 + W * 0.62, X.s0 + W * 0.8];
+        // a green wave: the avenue stands at its line when she sees it, a car or two in every lane (she is still 260 m away
+        // when they are put there: a second car closes up behind the first within a second, and then nothing moves)
+        if (X.wave && !X.queued) { X.queued = true; for (let l = 0; l < 4; l++) { addCar(X, l, -9.5); if (rnd() < 0.5) addCar(X, l, -24); } }
         for (let d = 0; d < 2; d++) {
           X.spawn[d] -= dt;
           if (X.spawn[d] <= 0 && !X.green && !X.hold && X.cars.length < 9) {
             const lane = d * 2 + ((rnd() * 2) | 0), dir = d ? -1 : 1;
-            if (!X.cars.some((c) => c.lane === lane && c.u * dir < -52)) {
-              const kind = rnd() < 0.14 ? 'bus' : rnd() < 0.2 ? 'taxi' : 'car';
-              const obj = make(kind, { seed: (rnd() * 1e6) | 0 });
-              scene.add(obj);
-              X.cars.push({ obj, lane, dir, u: -75 * dir, v: 8.5 + rnd() * 2.5, len: kind === 'bus' ? 13 : 6.4 });
-            }
+            if (!X.cars.some((c) => c.lane === lane && c.u * dir < -52)) addCar(X, lane, -75);
             X.spawn[d] = 1.5 + rnd() * 2.4;
           }
         }

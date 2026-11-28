@@ -119,19 +119,19 @@
 
   /* The prices: a ride pays about 250–370 stars and a finished character about 900–1600 (most often near 1250),
      so the first place opens within one sitting and Dinosaur City, the dearest thing in the game, after a few. */
-  /* The places on generated routes (the forest, the airport, every country) are built with the kit of ride-land.js:
-     LAND = the kit's files, then the place's own file. The forest and the airport start on her real street,
-     so they fetch the baked streets (ride-data.js) first. */
-  const LAND = ['js/ride-land.js'];
-  const land = (id, street) => (street ? ['js/ride-data.js'] : []).concat(LAND, ['js/ride-place-' + id + '.js']);
+  /* The places on generated routes (the forest, the airport, every country) are built with the land kit:
+     LAND = the kit's files, then the place's models file if it has one (js/ride-place-<id>-models.js), then its own
+     file. The forest and the airport start on her real street, so they fetch the baked streets (ride-data.js) first. */
+  const LAND = ['js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js'];
+  const land = (id, street, models) => (street ? ['js/ride-data.js'] : []).concat(LAND, models ? ['js/ride-place-' + id + '-models.js'] : [], ['js/ride-place-' + id + '.js']);
   /* a country: she flies there from the airport. Every country costs the same; Cyprus, the nearest, is a present */
-  const country = (id, name, price) => ({ id, name, price, kind: 'land', via: 'airport', files: land(id), ready: false });
+  const country = (id, name, price) => ({ id, name, price, kind: 'land', via: 'airport', files: land(id, false, true), ready: false });
   PL.LIST = [
     { id: 'school', name: 'בית הספר', price: 0, kind: 'city', files: ['js/ride-data.js'], ready: true },
     { id: 'sarona', name: 'שרונה', price: 500, kind: 'city', files: ['js/ride-data-sarona.js', 'js/ride-place-sarona.js'], ready: true },
     { id: 'yarkon', name: 'פארק הירקון', price: 1000, kind: 'city', files: ['js/ride-data-yarkon.js', 'js/ride-place-yarkon.js'], ready: true },
-    { id: 'forest', name: 'היער', price: 600, kind: 'land', files: land('forest', true), ready: false },
-    { id: 'airport', name: 'נמל התעופה', price: 1200, kind: 'land', files: land('airport', true), ready: false },
+    { id: 'forest', name: 'היער', price: 600, kind: 'land', files: land('forest', true), ready: true },
+    { id: 'airport', name: 'נמל התעופה', price: 1200, kind: 'land', files: land('airport', true, true), ready: false },
     { id: 'dino', name: 'עיר הדינוזאורים', price: 3000, kind: 'sky', files: ['js/ride-data.js', 'js/ride-sky.js', 'js/ride-sky-models.js', 'js/ride-sky-scene.js', 'js/ride-sky-city.js', 'js/ride-sky-world.js', 'js/ride-place-dino.js'], ready: true },
     country('cyprus', 'קפריסין', 0),
     country('england', 'אנגליה', 800),
