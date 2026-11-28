@@ -118,6 +118,17 @@
     parts.forEach((g) => g.applyMatrix4(M4));
     return parts;
   }
+  /* a crown of leaves (painted parts) → where(c, a, e, out): the point where a ray from c leaves it (a = round the trunk,
+     e = down from the top), pushed `out` further. Fruit hang and flowers open there, so none is hidden in the leaves. */
+  function surface(leaves) {
+    const m = new T.Mesh(K.merge(leaves), new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3();
+    return function (c, a, e, out = 0) {
+      d.set(Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a));
+      ray.set(o.set(c[0], c[1], c[2]), d);
+      const hits = ray.intersectObject(m, false), t = (hits.length ? hits[hits.length - 1].distance : 0) + out;
+      return [c[0] + d.x * t, c[1] + d.y * t, c[2] + d.z * t];
+    };
+  }
   /* in a pose where a part is not there (closed eyes while the eyes are open…): it is folded away into a point inside the body */
   const tuck = (parts, x, y, z) => { parts.forEach((g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, x + (p.getX(i) - x) * 0.02, y + (p.getY(i) - y) * 0.02, z + (p.getZ(i) - z) * 0.02); }); return parts; };
   /* a big friendly eye looking along +Z (turned by yaw to the side): the white (or a coloured iris), a large dark pupil, a sparkle */
@@ -162,6 +173,21 @@
     const m = new T.Mesh(g, lam('morph'));
     m.morphTargetInfluences = g.morphAttributes.position.map(() => 0);
     return m;
+  }
+  /* a damped wobble of `body` about its base, for what lies on the road. → step(dt). Adds u.bump(side). */
+  function wobbler(u, body, o = {}) {
+    let wt = -1, dir = 1;
+    const amp = o.amp || 0.5, freq = o.freq || 13, dmp = o.damp || 4, hop = o.hop === undefined ? 0.1 : o.hop;
+    u.bump = function (side) { wt = 0; dir = side < 0 ? -1 : side > 0 ? 1 : Math.random() < 0.5 ? -1 : 1; u.bumped = true; if (o.onBump) o.onBump(); };
+    return function (dt) {
+      if (wt < 0) return;
+      wt += dt;
+      const k = Math.exp(-dmp * wt);
+      body.rotation.z = dir * amp * k * Math.sin(wt * freq);
+      body.rotation.x = -amp * 0.45 * k * Math.sin(wt * freq * 0.8 + 0.5);
+      body.position.y = hop * k * Math.abs(Math.sin(wt * freq * 0.5));
+      if (k < 0.012) { wt = -1; body.rotation.set(0, body.rotation.y, 0); body.position.y = 0; }
+    };
   }
   const SIZES = { s: 0.7, m: 1, l: 1.4, xl: 2 };
   const sizeOf = (o, def) => (typeof o.size === 'number' ? o.size : SIZES[o.size] || def || 1);
@@ -472,7 +498,8 @@
       const GREY = '#c9d3e0', body = new T.Mesh(geo('gullS', () => K.merge([
         gs(WHITE, 0, 0.22, -0.02, 0.1, 0.105, 0.2, 8, 6, -0.25), gs(GREY, 0.085, 0.24, -0.05, 0.035, 0.075, 0.17, 6, 4, -0.25), gs(GREY, -0.085, 0.24, -0.05, 0.035, 0.075, 0.17, 6, 4, -0.25),
         gs(INK, 0, 0.2, -0.24, 0.05, 0.02, 0.06, 5, 3), gs(WHITE, 0, 0.36, 0.1, 0.08, 0.078, 0.085, 8, 6),
-        gcone('#ffc93c', 0, 0.345, 0.215, 0.028, 0.1, 5, PI / 2 + 0.1), gs(INK, 0.056, 0.38, 0.14, 0.02, 0.024, 0.014, 5, 3), gs(INK, -0.056, 0.38, 0.14, 0.02, 0.024, 0.014, 5, 3),
+        gcone('#ffc93c', 0, 0.345, 0.215, 0.028, 0.1, 5, PI / 2 + 0.1), gs('#ff8a3d', 0, 0.33, 0.24, 0.012, 0.01, 0.02, 4, 3),
+        ...eye(0.05, 0.38, 0.14, 0.024, 0.75), ...eye(-0.05, 0.38, 0.14, 0.024, -0.75),
         cheek(0.068, 0.345, 0.13, 0.02, 1.0), cheek(-0.068, 0.345, 0.13, 0.02, -1.0),
         gcyl('#ff9d4d', 0.04, 0.07, 0, 0.012, 0.012, 0.14, 4), gcyl('#ff9d4d', -0.04, 0.07, 0, 0.012, 0.012, 0.14, 4), gs('#ff9d4d', 0.04, 0.008, 0.03, 0.035, 0.008, 0.05, 5, 3), gs('#ff9d4d', -0.04, 0.008, 0.03, 0.035, 0.008, 0.05, 5, 3),
       ])), K.vmat());
@@ -652,10 +679,14 @@
   MAKERS.oleander = function (grp, u, o, rnd, seed) {
     const v = seed % 4, sc = sizeOf(o), fl = [OLEANDER[0], OLEANDER[2], OLEANDER[1], OLEANDER[3]][v];
     still1(grp, o, 'oleander' + v, () => {
-      const q = K.rng(40 + v), parts = [gi('#4f9f63', 0, 0.95, 0, 1.05, 0.95, 1.0, 1), gi('#5fb070', 0.6, 0.7, 0.3, 0.7, 0.65, 0.7), gi('#468f5a', -0.6, 0.75, -0.2, 0.75, 0.7, 0.72), gi('#5fb070', 0.1, 1.55, -0.1, 0.62, 0.6, 0.62)];
-      for (let i = 0; i < 16; i++) { // bunches of flowers all over it
-        const a = q() * TAU, e = 0.25 + q() * 1.2, r = 1.02 + q() * 0.1, x = Math.cos(a) * Math.sin(e) * r, y = 0.95 + Math.cos(e) * 0.95, z = Math.sin(a) * Math.sin(e) * r;
-        parts.push(gi(i % 4 === 0 ? tint(fl, '#ffffff', 0.45) : fl, x, y, z, 0.2 + q() * 0.08, 0.16, 0.2 + q() * 0.08), gs('#ffe07a', x * 1.08, y + 0.1, z * 1.08, 0.05, 0.04, 0.05, 4, 3));
+      const q = K.rng(40 + v);
+      const leaves = [gi('#4f9f63', 0, 0.95, 0, 1.05, 0.92, 1.0, 1), gi('#5fb070', 0.62, 0.72, 0.32, 0.72, 0.66, 0.7, 1, 1), gi('#468f5a', -0.62, 0.76, -0.2, 0.76, 0.7, 0.72, 1, 2), gi('#5fb070', 0.08, 1.5, -0.1, 0.66, 0.62, 0.64, 1, 3)];
+      const parts = [...leaves, gcyl('#7a6a4a', 0.15, 0.2, 0.1, 0.05, 0.07, 0.4, 4), gcyl('#7a6a4a', -0.2, 0.2, -0.05, 0.05, 0.07, 0.4, 4)];
+      // bunches of flowers on the outside, most of them on its top half where the sun is
+      const where = surface(leaves), light = tint(fl, '#ffffff', 0.45);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * TAU * 2 + q() * 0.7, e = q() < 0.75 ? 0.1 + q() * 1.0 : 1.1 + q() * 0.5, p = where([0, 0.95, 0], a, e, 0.07), r = 0.13 + q() * 0.07;
+        parts.push(gi(i % 3 === 0 ? light : fl, p[0], p[1], p[2], r * 1.15, r * 0.85, r * 1.15, 0, i));
       }
       return xf(parts, 0, 0, 0, 0, 0, 0, sc);
     }, [1.3 * sc, 1.3 * sc, 0.18]);
@@ -670,16 +701,48 @@
       if (pot) parts.push(gcyl(TILE, 0, 0.3, 0, 0.5, 0.36, 0.6, 9), gcyl(TILE_D, 0, 0.58, 0, 0.54, 0.52, 0.09, 9), gcyl('#7a5a3a', 0, 0.61, 0, 0.46, 0.46, 0.03, 9));
       parts.push(sweep([[0, y0, 0], [0.06, y0 + 0.7, 0.02], [-0.04, y0 + 1.35, 0]], [0.15, 0.12, 0.1], '#9a7556', 6, 2));
       const blobs = [[0, 2.25, 0, 1.2, 1.05], [0.75, 1.9, 0.3, 0.8, 0.72], [-0.75, 1.95, -0.2, 0.82, 0.74], [0.1, 2.0, -0.75, 0.74, 0.68], [-0.15, 1.85, 0.75, 0.74, 0.66]];
-      blobs.forEach(([x, y, z, r, ry], i) => parts.push(gi(['#3f9a5b', '#4fae68', '#46a45e', '#3a9054', '#55b56c'][i], x, y0 + y, z, r, ry, r, i === 0 ? 1 : 0, i)));
-      for (let i = 0; i < 15; i++) { // the fruit hang all round the crown
-        const b = blobs[i % blobs.length], a = q() * TAU, e = 0.7 + q() * 1.3, r = b[3] * 0.98, fr = lemon ? '#ffe14d' : '#ff9d2e';
-        const x = b[0] + Math.cos(a) * Math.sin(e) * r, y = y0 + b[1] + Math.cos(e) * b[4] * 0.95, z = b[2] + Math.sin(a) * Math.sin(e) * r;
-        parts.push(lemon ? gs(fr, x, y, z, 0.1, 0.13, 0.1, 6, 4) : gs(fr, x, y, z, 0.125, 0.12, 0.125, 6, 4));
+      const leaves = blobs.map(([x, y, z, r, ry], i) => gi((lemon ? ['#4fae68', '#5cb86b', '#55b56c', '#46a45e', '#62bd70'] : ['#3f9a5b', '#4fae68', '#46a45e', '#3a9054', '#55b56c'])[i], x, y0 + y, z, r, ry, r, i === 0 ? 1 : 0, i));
+      parts.push(...leaves);
+      // the fruit hang on the outside of the crown, all round it and more on its lower half, so many show from the road
+      const where = surface(leaves), fr = lemon ? '#ffe14d' : '#ff9d2e';
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * TAU * 3 + q() * 0.6, e = 0.75 + q() * 1.45, p = where([0, y0 + 2.0, 0], a, e, 0.05);
+        parts.push(lemon ? gs(fr, p[0], p[1] - 0.04, p[2], 0.11, 0.14, 0.11, 6, 4) : gs(fr, p[0], p[1] - 0.03, p[2], 0.135, 0.13, 0.135, 6, 4));
       }
-      for (let i = 0; i < 6; i++) { const a = q() * TAU, e = q() * 0.8; parts.push(gi(WHITE, Math.cos(a) * Math.sin(e) * 1.22, y0 + 2.25 + Math.cos(e) * 1.07, Math.sin(a) * Math.sin(e) * 1.22, 0.07, 0.05, 0.07)); } // blossom
+      for (let i = 0; i < 8; i++) { const p = where([0, y0 + 2.0, 0], q() * TAU, q() * 0.9, 0.02); parts.push(gi(WHITE, p[0], p[1], p[2], 0.08, 0.06, 0.08), gs('#ffe07a', p[0], p[1] + 0.05, p[2], 0.03, 0.02, 0.03, 4, 2)); } // blossom
       return xf(parts, 0, 0, 0, 0, 0, 0, sc);
     }, [1.6 * sc, 1.6 * sc, 0.2]);
     u.r = (pot ? 0.6 : 0.3) * sc; u.h = (pot ? 3.95 : 3.4) * sc; u.crown = 1.6 * sc; u.fruit = lemon ? 'lemon' : 'orange';
+  };
+  /* a wicker basket heaped with lemons and oranges, 0.75 m across, left on the road after the picking: something soft
+     in her way. bump(side): it wobbles and a lemon jumps out of it and drops back */
+  MAKERS.basket = function (grp, u, o, rnd, seed) {
+    const v = seed % 2, body = new T.Group();
+    grp.add(body);
+    body.add(new T.Mesh(geo('basket' + v, () => {
+      const parts = [paintWhere(gcyl('#d9a86a', 0, 0.22, 0, 0.38, 0.29, 0.44, 12), (x, y, z) => (Math.floor(y * 14 + Math.floor(((Math.atan2(z, x) + PI) / TAU) * 12) % 2 * 0.5) % 2 ? '#c8945a' : null))];
+      parts.push(K.g(new T.TorusGeometry(0.38, 0.035, 4, 12), WOOD_D, 0, 0.44, 0, PI / 2), K.g(new T.TorusGeometry(0.3, 0.028, 4, 12), WOOD_D, 0, 0.03, 0, PI / 2), K.g(new T.TorusGeometry(0.36, 0.03, 4, 10, PI), WOOD_D, 0, 0.44, 0, 0, PI / 2, 0));
+      for (let i = 0; i < 13; i++) { // a heap of fruit, higher in the middle
+        const a = i * 2.4 + v, r = i < 8 ? 0.24 : i < 12 ? 0.12 : 0, y = 0.47 + (i < 8 ? 0 : i < 12 ? 0.09 : 0.17), lem = (i + v) % 2 === 0;
+        parts.push(lem ? gs('#ffe14d', Math.cos(a) * r, y, Math.sin(a) * r, 0.085, 0.085, 0.11, 6, 4, 0, 0, a) : gs('#ff9d2e', Math.cos(a) * r, y, Math.sin(a) * r, 0.1, 0.095, 0.1, 6, 4));
+      }
+      parts.push(...leafOn(0.05, 0.66, 0.02, 0.6, 1.4), ...leafOn(-0.12, 0.6, -0.08, -0.8, 1.2));
+      return K.merge(parts);
+    }), K.vmat()));
+    const hopper = new T.Mesh(geo('basketHop', () => K.merge([gs('#ffe14d', 0, 0, 0, 0.085, 0.085, 0.11, 6, 4)])), K.vmat());
+    hopper.visible = false; body.add(hopper);
+    shadow(grp, 0.48, 0.48, 0.22);
+    u.r = 0.42; u.h = 0.7; u.soft = true;
+    const wob = wobbler(u, body, { amp: 0.16, freq: 12, damp: 4, hop: 0.06, onBump: () => { jt = 0; hopper.visible = true; } });
+    let jt = -1;
+    u.update = function (dt) {
+      wob(dt);
+      if (jt < 0) return;
+      jt += dt;
+      const k = jt / 0.7;
+      hopper.position.set(0.05 + k * 0.12, 0.62 + Math.max(0, 4 * k * (1 - k)) * 0.7, 0); hopper.rotation.z = k * 6;
+      if (k >= 1) { jt = -1; hopper.visible = false; }
+    };
   };
   /* an old olive tree: a twisted trunk, a wide silver-green crown; 4.5 m */
   MAKERS.olive = function (grp, u, o, rnd, seed) {
@@ -716,9 +779,9 @@
     const rock = new T.Group();
     rock.scale.setScalar(sc); grp.add(rock);
     rock.add(new T.Mesh(geo('sailboat' + col, () => {
-      const hull = K.g(new T.SphereGeometry(1, 10, 5, 0, TAU, PI / 2, PI / 2), WHITE, 0, 0.75, 0, 0, 0, 0, 1.05, 1.0, 3.3);
-      paintWhere(hull, (x, y) => (y > 0.42 && y < 0.62 ? col : y < 0.1 ? '#3b6fb6' : null));
-      const parts = [hull, gs('#f1e4c8', 0, 0.75, 0, 1.0, 0.04, 3.2, 10, 3), gb(WHITE, 0, 1.02, -0.5, 1.1, 0.5, 1.7), gb(col, 0, 1.3, -0.5, 1.2, 0.08, 1.8),
+      const hull = K.g(new T.SphereGeometry(1, 12, 5, 0, TAU, PI / 2, PI / 2), WHITE, 0, 0.75, 0, 0, 0, 0, 1.05, 1.0, 3.3);
+      // a band of the boat's colour round the hull, and a thin dark line under it
+      const parts = [hull, gs(col, 0, 0.6, 0, 1.075, 0.075, 3.37, 12, 3), gs('#3b6fb6', 0, 0.36, 0, 0.99, 0.03, 3.13, 12, 2), gs('#f1e4c8', 0, 0.75, 0, 1.0, 0.04, 3.2, 10, 3), gb(WHITE, 0, 1.02, -0.5, 1.1, 0.5, 1.7), gb(col, 0, 1.3, -0.5, 1.2, 0.08, 1.8),
         gb('#9fd0ea', 0.56, 1.05, -0.5, 0.02, 0.22, 1.2), gb('#9fd0ea', -0.56, 1.05, -0.5, 0.02, 0.22, 1.2),
         gcyl('#e9dcc3', 0, 4.7, 0.5, 0.05, 0.07, 8.0, 5), tube('#e9dcc3', [0, 1.55, 0.4], [0, 1.75, -2.6], 0.05, 0.04, 4),
         tube(WHITE, [0, 8.6, 0.5], [0, 0.85, 3.1], 0.012, 0.012, 3), tube(WHITE, [0, 8.6, 0.5], [0, 0.9, -3.0], 0.012, 0.012, 3)];
@@ -762,8 +825,7 @@
         return g;
       };
       parts.push(boulder(0, 0, 13, 24, 10, 2, 2.5), boulder(15, 5, 6, 10, 5.5, 1, -1), boulder(-14, -6, 4.5, 6, 4, 1, 0.5), boulder(9, -9, 3, 3.2, 3.4, 1, 0));
-      // grass on its head, and foam where the sea meets it
-      [[1.5, 23.2, 0, 3.2], [-2.5, 21.5, 2, 2.2], [4, 20.6, -2.5, 2]].forEach(([x, y, z, r]) => parts.push(gi('#8fc27a', x, y, z, r, 0.5, r * 0.8)));
+      // foam where the sea meets it
       const foam = (x, z, rx, rz) => { const g = new T.RingGeometry(0.86, 1.12, 18, 1); g.rotateX(-PI / 2); return K.g(g, WHITE, x, 0.06, z, 0, 0, 0, rx, 1, rz); };
       parts.push(foam(0, 0, 13.6, 10.6), foam(15, 5, 6.5, 6), foam(-14, -6, 5, 4.5), foam(9, -9, 3.5, 3.9));
       return xf(parts, 0, 0, 0, 0, 0, 0, sc);
@@ -791,11 +853,18 @@
   const hPot = (x, y, z, s, col) => [gcyl(TILE, x, y + 0.2 * s, z, 0.24 * s, 0.17 * s, 0.4 * s, 7), gcyl(TILE_D, x, y + 0.4 * s, z, 0.27 * s, 0.26 * s, 0.07 * s, 7), gi('#4fae68', x, y + 0.66 * s, z, 0.3 * s, 0.26 * s, 0.3 * s), gi(col, x + 0.12 * s, y + 0.84 * s, z + 0.08 * s, 0.15 * s, 0.12 * s, 0.15 * s), gi(col, x - 0.14 * s, y + 0.74 * s, z + 0.14 * s, 0.13 * s, 0.11 * s, 0.13 * s), gi(tint(col, WHITE, 0.4), x, y + 0.8 * s, z - 0.14 * s, 0.12 * s, 0.1 * s, 0.12 * s)];
   /* bougainvillea pouring down a wall from (x, y, z): n clouds of flowers over w metres, hanging h metres */
   function bougain(q, x, y, z, w, h, n, out = 0.25) {
-    const parts = [];
-    for (let i = 0; i < n; i++) {
-      const fx = x + (q() - 0.5) * w, drop = q() * q() * h, r = 0.34 + q() * 0.3;
-      parts.push(gi(BOUGAIN[(q() * BOUGAIN.length) | 0], fx, y - drop, z + out * (0.5 + q()), r * 1.25, r, r * 0.8));
-      if (i % 3 === 0) parts.push(gi('#4f9f63', fx + (q() - 0.5) * 0.6, y - drop + 0.2, z + out * 0.4, r * 0.8, r * 0.7, r * 0.6));
+    // the plant: soft green masses along the top
+    const parts = [], m = Math.max(1, Math.round(w / 1.3)), sd = out < 0 ? -1 : 1;
+    for (let i = 0; i < m; i++) {
+      const fx = x + ((i + 0.5) / m - 0.5) * w + (q() - 0.5) * 0.3, dw = (w / m) * 0.72;
+      parts.push(gi(i % 2 ? '#4f9f63' : '#5fae6a', fx, y - 0.1, z + out * 0.45, dw, 0.42, 0.3, 0, i));
+    }
+    // and its flowers: many small bunches of magenta and pink over the green, thinning out as they trail down the wall,
+    // a leaf or two with every third one
+    for (let i = 0; i < n * 2; i++) {
+      const fx = x + (q() - 0.5) * w, drop = q() * q() * h, r = 0.12 + q() * 0.1, fz = z + sd * Math.abs(out) * (0.75 + q() * 0.7);
+      parts.push(gi(BOUGAIN[(q() * BOUGAIN.length) | 0], fx, y + 0.12 - drop, fz, r * 1.25, r, r * 0.85));
+      if (i % 3 === 0 && drop > 0.3) parts.push(gi('#4f9f63', fx + 0.12, y + 0.22 - drop, fz - sd * 0.06, r * 0.9, r * 0.75, r * 0.5));
     }
     return parts;
   }
@@ -923,8 +992,14 @@
       const parts = [gcyl(straw ? WOOD : WHITE, 0, 1.2, 0, 0.04, 0.05, 2.4, 5), gs(straw ? WOOD_D : col, 0, 2.62, 0, 0.07, 0.07, 0.07, 5, 3)];
       if (straw) parts.push(K.g(new T.ConeGeometry(1.75, 0.75, 10, 1, true), '#e3c98a', 0, 2.25, 0), K.g(new T.ConeGeometry(1.25, 0.6, 10, 1, true), '#d4b46e', 0, 2.42, 0, 0, 0.3, 0));
       else {
-        parts.push(paintWhere(K.g(new T.ConeGeometry(1.7, 0.62, 8, 1, true), col, 0, 2.28, 0), (x, y, z) => (Math.floor(((Math.atan2(z, x) + PI) / TAU) * 8 + 0.001) % 2 ? WHITE : null)));
-        for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU; parts.push(gs(i % 2 ? col : WHITE, Math.cos(a) * 1.6, 1.94, Math.sin(a) * 1.6, 0.33, 0.1, 0.33, 5, 3)); } // the scalloped edge
+        const stripes = (x, y, z) => (Math.floor(((Math.atan2(z, x) + PI) / TAU) * 8 + 0.001) % 2 ? WHITE : null);
+        parts.push(paintWhere(K.g(new T.ConeGeometry(1.7, 0.62, 8, 1, true), col, 0, 2.28, 0), stripes));
+        // the edge: a short skirt in the same stripes, with a pointed flap under each panel
+        parts.push(paintWhere(K.g(new T.CylinderGeometry(1.7, 1.7, 0.16, 8, 1, true), col, 0, 1.89, 0), stripes));
+        for (let i = 0; i < 8; i++) {
+          const a0 = (i / 8) * TAU, a1 = ((i + 1) / 8) * TAU, am = (a0 + a1) / 2, c2 = stripes(Math.sin(am), 0, Math.cos(am)) || col;
+          parts.push(flat(c2, [Math.sin(a0) * 1.7, 1.81, Math.cos(a0) * 1.7], [Math.sin(am) * 1.57, 1.66, Math.cos(am) * 1.57], [Math.sin(a1) * 1.7, 1.81, Math.cos(a1) * 1.7]));
+        }
       }
       for (let i = 0; i < beds; i++) { // a sunbed: a frame, a raised back, a towel
         const x = (i ? 1 : -1) * 0.95, tw = i ? '#fff3b0' : tint(col, WHITE, 0.35);
@@ -951,6 +1026,44 @@
       return xf(parts, 0, 0, 0, 0, 0, 0, sc);
     }, [1.3 * sc, 1.3 * sc, 0.16]);
     u.r = 1.2 * sc; u.h = 2.2 * sc;
+  };
+  /* a big beach ball, 0.6 m, that rolled onto the boardwalk: something soft in her way. bump(side): it bounces up and spins */
+  MAKERS.beachball = function (grp, u, o, rnd, seed) {
+    const v = seed % 3, R = 0.3, cols = [['#ff6b6b', '#ffd54d', '#5aa9ff'], ['#ff8fc0', '#7de3e0', '#ffd54d'], ['#b99cff', '#ff9d4d', '#63c98a']][v];
+    const ball = new T.Mesh(geo('beachball' + v, () => K.merge([
+      paintWhere(K.g(new T.SphereGeometry(R, 12, 8), WHITE), (x, y, z) => (Math.abs(y) > R * 0.86 ? null : Math.floor(((Math.atan2(z, x) + PI) / TAU) * 6) % 2 ? null : cols[Math.floor(((Math.atan2(z, x) + PI) / TAU) * 3) % 3])),
+      gs(cols[0], 0, R * 0.985, 0, 0.07, 0.02, 0.07, 6, 2), gs(cols[0], 0, -R * 0.985, 0, 0.07, 0.02, 0.07, 6, 2),
+    ])), K.vmat());
+    ball.position.y = R; ball.rotation.set(0.4, seed, 0.3);
+    grp.add(ball);
+    const sh = shadow(grp, 0.34, 0.34, 0.24);
+    u.r = 0.34; u.h = R * 2; u.soft = true;
+    let bt = -1, dir = 1;
+    u.bump = function (side) { bt = 0; dir = side < 0 ? -1 : 1; u.bumped = true; };
+    u.update = function (dt) {
+      if (bt < 0) return;
+      bt += dt;
+      const k = bt / 1.1, hop = Math.abs(Math.sin(k * PI * 2.5)) * (1 - k) * 0.9;
+      ball.position.y = R + hop; ball.rotation.z -= dt * dir * 9 * (1 - k);
+      sh.scale.setScalar(0.34 * (1 - hop * 0.4));
+      if (k >= 1) { bt = -1; ball.position.y = R; sh.scale.setScalar(0.34); }
+    };
+  };
+  /* a few shells and a starfish lying on the sand (0.8 m across: scatter them along the beach) */
+  MAKERS.shells = function (grp, u, o, rnd, seed) {
+    const v = seed % 3;
+    still1(grp, o, 'shells' + v, () => {
+      const q = K.rng(80 + v), parts = [];
+      const sf = new T.Shape(); // the starfish
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, r = i % 2 ? 0.05 : 0.14; sf[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      parts.push(...xf(xf([K.g(new T.ExtrudeGeometry(sf, { depth: 0.03, bevelEnabled: false }), ['#ff9d6e', '#ff8fa8', '#ffb347'][v])], 0, 0, 0, -PI / 2), (q() - 0.5) * 0.5, 0.005, (q() - 0.5) * 0.5, 0, q() * TAU, 0));
+      for (let i = 0; i < 3; i++) {
+        const x = (q() - 0.5) * 0.7, z = (q() - 0.5) * 0.7, c2 = ['#fff1e6', '#ffd9c9', '#ffe9b8', '#f6d6ff'][(i + v) % 4], ry = q() * TAU;
+        parts.push(...xf([K.g(new T.SphereGeometry(0.07, 7, 3, 0, TAU, 0, PI / 2), c2, 0, 0, 0, 0, 0, 0, 1, 0.55, 1.15), gs(tint(c2, '#c98a6a', 0.3), 0, 0.01, -0.07, 0.03, 0.015, 0.02, 4, 2)], x, 0, z, 0, ry, 0));
+      }
+      return parts;
+    }, null);
+    u.r = 0.4; u.h = 0.06; u.lie = true;
   };
   /* the lifeguard's tower: a white hut on legs with a blue roof, a ring buoy, a little flag. Its ramp comes down along +Z. */
   MAKERS.lifeguard = function (grp, u, o) {
@@ -1109,6 +1222,19 @@
      lemon · orange      treasures: collect() → userData.gone, reset(); opts.y; userData.value (5)
      cat                 mode('sun' | 'loaf' | 'sit' | 'walk') + userData.speed (the game moves a crossing cat),
                          meow(secs), turn(rad), bump(); opts.variant, opts.mode
+     flamingo            lift(secs) → userData.lifted; opts.pose 'tall', opts.oneLeg, opts.shadow false (in the water)
+     gull                flies a circle: opts.y, opts.radius (the group stays put); opts.mode 'stand' (on a post, on the sand)
+     turtle              walk(dt, speed) (about 0.4 m/s); opts.babies 0…5 (in a row behind her); userData.len
+     donkey              look(x, y, z), bray(secs); opts.load false (no baskets)
+     palm · oleander · citrus (opts.fruit 'lemon' | 'orange', opts.pot) · olive · cypress     still; userData.crown
+     basket · beachball  soft things on the road: bump(side); userData.soft
+     sailboat            rocks on the waves; origin on the water        searock   the great rock; userData.perch (for gulls)
+     house               opts.variant 0…3, opts.flowers; userData.w, .d, .front     wall   opts.len, opts.gate; userData.top
+     windmill            userData.spin                                  flag      the flag of Cyprus; opts.h, opts.w
+     umbrella            opts.beds 0…2, opts.straw, opts.color          sandcastle · lifeguard · shells (userData.lie)
+     boardwalk           opts.len, opts.w, opts.deck, opts.rail 'both' | 'left' | 'right' | 'none', opts.last
+     icecream            the stand and its seller: wave(secs), cheer(on); its counter looks along +Z
+     airgate             opts.text; userData.inner (the way through), .clear (the height under the beam)
      ===================================================================================== */
   C.make = function (kind, opts) {
     ready();
