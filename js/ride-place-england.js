@@ -1,164 +1,221 @@
-/* ride-place-england.js — England (id 'england'): a ride through London, from the little airport where she lands with
-   her bike to the gates of the palace. The models are in ride-place-england-models.js (DU.rideScene.england.make).
+/* ride-place-england.js — England (DU.RIDE_PLACE.england): a ride through London, from the little airport where she
+   lands with her bike to the gates of the palace. Made with the land kit (ride-land.js); the models are in
+   ride-place-england-models.js (DU.rideScene.england.make).
 
-   This file holds the PLAN of the ride, written as data for the land kit (js/ride-land.js): the way stretch by stretch,
-   what stands where, what moves, who answers her bell, and what lies on the road. It does not register the place yet
-   (DU.RIDE_PLACE.england comes with the kit: DU.rideLand.place('england', plan) plus the hooks that need the game).
+     1 "רחוב לונדוני"  from the airport into a street of terraced houses in brick and pastel with doors in bright colours,
+                       red phone boxes (they ring when she rings), post boxes, black lamp posts with baskets of flowers; red
+                       buses and black cabs roll slowly towards her in the lane on her right (never in her way); a light
+                       drizzle and puddles to hop; umbrellas and cups of tea to collect
+     2 "הגשר"          the street opens on the river: she rides over the bridge and through both its towers (2 stars
+                       each); boats below, the big wheel on the far bank; the drizzle stops and a rainbow comes out
+     3 "הארמון"         the clock tower by the park chimes as she passes; a red avenue under plane trees with flags, deckchairs
+                       on the lawns, guards in red coats by their sentry boxes (they salute when she rings), corgis that
+                       cross; the forecourt before the palace, where the gates swing open when she arrives
 
-     1 "רחוב לונדוני"  from the airport gate into a street of terraced houses in brick and pastel with doors in bright
-                       colours; red phone boxes and post boxes, black lamp posts with baskets of flowers; red buses and
-                       black cabs roll slowly in the lane on her right (the other lane: never in her way); a light
-                       drizzle, puddles to hop; umbrellas and cups of tea to collect. The bell: the phone boxes ring.
-     2 "הגשר"          the street opens on the river: the way climbs onto the bridge with two towers and passes through
-                       both of them; boats below, the big wheel on the bank; the drizzle stops and a rainbow comes out.
-     3 "הארמון"         the clock tower by the park (it chimes as she passes), then a red avenue under plane trees with
-                       flags on poles, deckchairs on the lawns, guards in red coats by their sentry boxes, corgis that
-                       cross; the way ends in the forecourt before the palace gates (the arch and her five friends stand
-                       there; the gates open when she arrives). The bell: the guards salute, the corgis hop and bark.
-
-   Positions: metres along the way or a name ('bridge+40': a stretch id or a mark, 'start', 'end' + an offset);
-   lat = metres to her right of the middle of the road. The road is 8.6 m wide (the kit's), she steers ±2.6 m, and
-   nothing solid stands nearer than 5.6 m to its middle. */
+   Everything is the spec below (DU.rideLand.place); build(kit) adds what the kit has no rule for: the rows of houses
+   (merged, a few draws per 90 m), the car lane and the pavements, the buses and cabs, the boats, a guard who marches. */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
-  const E = ((DU.rideScene = DU.rideScene || {}).england = DU.rideScene.england || {});
-  const own = (kind, opts) => () => E.make(kind, opts); // a model of ours, made when the world is built
+  const L = DU.rideLand, E = DU.rideScene.england;
+  const PI = Math.PI;
+  const REF = {}; // the things of this ride that do something (filled while the world is built)
+  const still = (kind) => (rnd, o) => E.still(kind, { seed: o.seed || 0 }); // a model of ours for the kit's instanced scatter
+  const keep = (name, kind, opts) => () => (REF[name] = E.make(kind, opts));
 
-  /* the street: her road, then on her right a lane for the buses and cabs (they come towards her, slowly), a pavement
-     and the houses; on her left a pavement with the lamps, phone boxes and post boxes, and the houses */
-  const STREET = { carLane: [4.7, 9.7], carLat: 7.2, pave: { left: [-9.6, -4.3], right: [9.7, 13.8] }, houses: { left: -13.6, right: 17.9 } };
+  /* the street: her road (±4.3), on her right a lane for the buses and cabs, then a pavement and the houses; on her left
+     a pavement with the lamps, the phone boxes and the post boxes, then the houses */
+  const ST = { lane: [4.75, 9.7], carLat: 7.2, paveL: [-9.8, -4.75], paveR: [9.7, 13.9], houseL: -13.8, houseR: 18.1 };
+  const PAVE = '#e6ddcd', TARMAC = '#6b7384';
 
-  E.plan = {
-    id: 'england',
+  const spec = {
+    seed: 4417,
     heading: 0,
-    base: { color: '#a9d98a' },                                   // the far ground: park green; the streets pave their own strips
+    road: 'asphalt',
+    base: { y: -1.5, color: '#a9d98a' },
+    land: { ground: ['#a9d98a', '#97cf78'], roll: 0, slope: 0, width: 150 },
+    backdrops: [{ kind: 'city', dir: 0, span: 200, h: 46, color: '#c6d0e2', haze: 0.45 }, { kind: 'city', dir: 160, span: 120, h: 38, color: '#cbd3e3', haze: 0.5 }],
     texts: { start: 'רוכבים בלונדון!', arrive: 'הגעת לארמון!', row: 'רכבת בלונדון עד הארמון', arch: 'ברוכה הבאה!', archBack: 'כל הכבוד!' },
 
     stretches: [
-      {
-        id: 'street', name: 'רחוב לונדוני',
-        path: [{ go: 64, mark: 'gate' }, { r: 140, turn: 22 }, { go: 70, rise: 3, mark: 'shops' }, { r: 120, turn: -30 }, { go: 80, rise: -3 }, { r: 160, turn: 18 }, { go: 30 }],
-        road: 'asphalt',
-        land: { ground: ['#ece2d2', '#ddd1be'], strips: [{ lat: STREET.carLane, color: '#667080', from: 'gate+20' }, { lat: STREET.pave.left, color: '#ece2d2' }, { lat: STREET.pave.right, color: '#ece2d2', from: 'gate+20' }] },
-        sky: { base: 'day', top: '#9fb8d6', fog: '#dfe6ee', far: 260, sun: 0.7 },                // a soft grey-blue morning
-        fall: { kind: 'rain', colors: ['#d6ecff', '#ffffff'], n: 140, from: 'gate+20', to: 'bridge+60' }, // a light drizzle: short pale streaks
-        rows: [                                                                                    // terraces, merged per stretch (E.merged)
-          { make: 'terrace', lat: STREET.houses.left, from: 'gate+24', to: 'bridge-6', opts: { n: 4 }, seeds: [0, 5, 2, 7, 1, 4, 10, 3, 6, 9, 13, 8], gap: 0.6 },
-          { make: 'terrace', lat: STREET.houses.right, from: 'gate+30', to: 'bridge-14', opts: { n: 4 }, seeds: [4, 2, 9, 6, 11, 0, 5, 12, 3, 8], gap: 0.6 },
-        ],
+      { id: 'street', name: 'רחוב לונדוני',
+        path: [{ go: 64, mark: 'gate' }, { r: 140, turn: 22 }, { go: 70, rise: 2.5, mark: 'shops' }, { r: 120, turn: -30 }, { go: 80, rise: -2.5 }, { r: 160, turn: 18 }, { go: 30 }],
+        land: { ground: ['#ddd5c6', '#d4ccbc'], verge: PAVE, width: 90 },
+        sky: { base: 'mist', top: '#9db4d2', mid: '#c9d6e6', fog: '#dfe5ec', near: 60, far: 300 },
+        fall: { kind: 'snow', colors: ['#d4ebff', '#bcdcff', '#ffffff'], size: 0.11, speed: 7.5, n: 260 },     // a light drizzle
         scatter: [
-          { make: 'lamp', every: 26, lat: -6.3, from: 'gate+10', seed: 'i' },
-          { make: 'lamp', every: 26, lat: 10.4, from: 'gate+23', seed: 'i' },
-          { make: 'postbox', every: 104, lat: -6.8, from: 'gate+48', face: 'road' },
-          { model: 'broadleaf', opts: { h: 9, trunk: '#b8a890' }, every: 52, lat: [-8.2, 12.4], from: 'gate+36' },  // a few plane trees on the pavements
+          { model: still('lamp'), every: 26, lat: -6.3, face: 'road', s: ['gate', 'bridge'] },
+          { model: still('lamp'), every: 26, lat: 10.4, face: 'road', s: ['gate+22', 'bridge'], offset: 13 },
+          { model: still('postbox'), every: 104, lat: -6.9, face: 'road', s: ['gate+48', 'bridge'] },
+          { model: 'broadleaf', opts: { h: 9, trunk: '#b8a890' }, every: 52, lat: -8.4, s: ['gate+36', 'bridge'], offset: 20 },
         ],
         things: [
-          { make: 'airport', opts: { text: 'ברוכה הבאה ללונדון!' }, s: 'start+16', lat: -24, face: 'road' },
-          { make: 'plane', s: 'start-14', lat: -46, turn: 2.2 },
-          { make: 'phonebox', s: 'gate+40', lat: -7.4, face: 'road', bell: 'ring' },
-          { make: 'phonebox', s: 'shops+30', lat: -7.4, face: 'road', bell: 'ring' },
-          { make: 'phonebox', s: 'shops+150', lat: -7.4, face: 'road', bell: 'ring' },
-          { make: 'phonebox', s: 'shops+90', lat: 11.0, face: 'road', bell: 'ring' },
+          { model: () => E.make('airport', { text: 'ברוכה הבאה ללונדון!' }), s: 'start+18', lat: -26, face: 'road' },
+          { model: () => E.make('plane'), s: 'start-10', lat: -52, turn: 125 },
         ],
-        movers: [                                                                                  // roll towards her in their lane, then go round again
-          { make: 'bus', lat: STREET.carLat, speed: -4.5, s: 'gate+120', from: 'gate+20', to: 'bridge-8', loop: true },
-          { make: 'cab', lat: STREET.carLat, speed: -5.5, s: 'gate+60', from: 'gate+20', to: 'bridge-8', loop: true },
-          { make: 'cab', lat: STREET.carLat, speed: -5.0, s: 'shops+80', from: 'gate+20', to: 'bridge-8', loop: true },
-          { make: 'bus', lat: STREET.carLat, speed: -4.0, s: 'shops+170', from: 'gate+20', to: 'bridge-8', loop: true },
-          { make: 'cab', lat: STREET.carLat + 1.6, speed: 0, s: 'shops+40', parked: true },
+        actors: [ // red phone boxes: they ring when she rings
+          { make: () => E.make('phonebox'), s: 'gate+40', lat: -7.4 }, { make: () => E.make('phonebox'), s: 'shops+30', lat: -7.4 },
+          { make: () => E.make('phonebox'), s: 'shops+92', lat: 11.2 }, { make: () => E.make('phonebox'), s: 'shops+150', lat: -7.4 },
         ],
-        beats: ['line', 'brollies', 'puddles', 'zig', 'teacups', 'jumpstars', 'brollies', 'bigstar', 'puddle', 'teacups', 'line'],
-      },
-      {
-        id: 'bridge', name: 'הגשר',
-        path: [{ go: 26, mark: 'embankment' }, { r: 90, turn: 40 }, { go: 22 }, { go: 144, road: 'bridge', mark: 'span' }, { go: 20, mark: 'farbank' }, { r: 60, turn: -60 }, { go: 36 }], // level: the river lies low in its bed
-        road: 'asphalt',
-        land: { ground: ['#a9d98a', '#97cf78'], strips: [{ lat: [-9, -4.3], color: '#ece2d2' }, { lat: [4.3, 9], color: '#ece2d2' }] },
-        sky: { base: 'day', top: '#6fb8f0', fog: '#dcefff', far: 380 },                           // the clouds part over the river
-        water: [{ kind: 'river', at: 'span+72', w: 116, across: true, depth: 9, color: '#7fc4e4' }], // its banks 9 m above the water
-        things: [
-          { make: 'bridge', opts: { span: 46, side: 40 }, s: 'span+72', lat: 0, gate: [-27.5, 27.5] },   // ride through both towers (+2 stars each)
-          { make: 'wheel', opts: { d: 56 }, s: 'span+150', lat: 78, face: 'road' },                       // on the far bank, ahead on her right
-          { make: 'rainbow', opts: { r: 70, shown: false }, s: 'farbank+190', lat: -70, face: 'road', far: true }, // shows when the drizzle stops
-        ],
-        scatter: [
-          { make: 'lamp', every: 24, lat: [-6.4, 6.4], from: 'embankment', to: 'span-4' },
-          { make: 'lamp', every: 24, lat: [-6.4, 6.4], from: 'farbank+8' },
-        ],
-        movers: [                                                                                  // boats sail along the river, under the bridge
-          { make: 'boat', opts: { variant: 0 }, river: true, at: -70, speed: 2.4 },
-          { make: 'boat', opts: { variant: 1 }, river: true, at: 40, speed: -1.8 },
-          { make: 'boat', opts: { variant: 0, seed: 3 }, river: true, at: 140, speed: -2.0 },
-        ],
-        beats: ['line', 'teacups', 'zig', 'brollies', 'bigstar', 'line', 'heart', 'teacups'],
-      },
-      {
-        id: 'palace', name: 'הארמון',
-        path: [{ r: 80, turn: 50, rise: 2.5, mark: 'park' }, { go: 100, rise: -2.5, mark: 'mall' }, { r: 220, turn: -14 }, { go: 120, mark: 'guards' }, { go: 46, mark: 'forecourt' }],
-        road: { kind: 'asphalt', color: '#d68f7e' },                                                // the avenue to the palace is red
-        land: { ground: ['#a9d98a', '#97cf78'], strips: [{ lat: [-6.2, -4.3], color: '#e8dcc6' }, { lat: [4.3, 6.2], color: '#e8dcc6' }], plaza: { from: 'forecourt', color: '#e7d6bf' } },
-        sky: { base: 'day', top: '#58b0ff', fog: '#d9eeff', far: 420 },
-        things: [
-          { make: 'clocktower', s: 'park+18', lat: -38, face: 'road', chimeAt: 'park+10' },        // it chimes as she passes
-          { make: 'palace', opts: { w: 72 }, s: 'end+62', lat: 0, flip: true },
-          { make: 'gates', opts: { w: 13, wing: 22 }, s: 'end+20', lat: 0, flip: true, openAt: 'end' },
-          { make: 'sentrybox', s: 'guards+10', lat: -8.4, face: 'road' }, { make: 'sentrybox', s: 'guards+10', lat: 8.4, face: 'road' },
-          { make: 'sentrybox', s: 'guards+70', lat: -8.4, face: 'road' }, { make: 'sentrybox', s: 'guards+70', lat: 8.4, face: 'road' },
-          { make: 'sentrybox', s: 'end+12', lat: -12, face: 'road' }, { make: 'sentrybox', s: 'end+12', lat: 12, face: 'road' },
-        ],
-        actors: [                                                                                  // they salute when she rings
-          { make: 'guard', opts: { seed: 0 }, s: 'guards+11.4', lat: -7.2, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 1 }, s: 'guards+11.4', lat: 7.2, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 2 }, s: 'guards+71.4', lat: -7.2, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 3 }, s: 'guards+71.4', lat: 7.2, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 4 }, s: 'end+13.4', lat: -10.8, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 0 }, s: 'end+13.4', lat: 10.8, face: 'road', bell: 'salute' },
-          { make: 'guard', opts: { seed: 2, march: true }, s: 'mall+20', lat: -7.6, march: { to: 'guards', speed: 1.1 }, bell: 'salute' }, // one marches along the avenue
-          { make: 'corgi', opts: { seed: 0, crown: true }, s: 'end+6', lat: -6.4, face: 'road', bell: 'bark' },
-        ],
-        scatter: [
-          { model: 'broadleaf', opts: { h: 10, trunk: '#b8a890', cols: ['#6cbf6a', '#58ad5e', '#82cc72'] }, every: 15, lat: [-9.5, 9.5], from: 'park+60', to: 'forecourt-4' },
-          { make: 'flag', opts: { h: 7, w: 2.2 }, every: 30, lat: [-6.8, 6.8], from: 'mall', to: 'forecourt' },
-          { make: 'deckchair', n: 26, lat: [12, 34], from: 'mall', to: 'forecourt-10', face: 'road', seed: 'i' },
-          { model: 'flowers', n: 40, lat: [11, 40], from: 'park+30', to: 'forecourt' },
-          { model: 'bench', every: 45, lat: [-11, 11], from: 'mall+10', to: 'forecourt-10', face: 'road' },
-        ],
-        beats: ['line', 'corgi', 'teacups', 'zig', 'brollies', 'corgi', 'jumpstars', 'bigstar', 'corgis', 'line'],
-      },
-    ],
+        beats: ['line', 'brollies', 'puddles', 'zig', 'teacups', 'jumpstars', 'brollies', 'bigstar', 'puddle', 'teacups', 'line'] },
 
-    /* the bits this place adds to the level (each takes about 24 m from s on); h = the kit's helper for a level */
+      { id: 'bridge', name: 'הגשר',
+        path: [{ go: 26, mark: 'embankment' }, { r: 90, turn: 40 }, { go: 24 }, { go: 144, road: { kind: 'bridge', style: 'stone', rails: false, col: '#7a8292', col2: '#727a8a', h: 1.2 }, mark: 'span' }, { go: 20, mark: 'farbank' }, { r: 70, turn: -50 }, { go: 36 }],
+        land: { ground: ['#a9d98a', '#97cf78'], verge: '#e6ddcd', width: 150 },
+        sky: { base: 'day', fog: '#dcecfb', far: 420 },
+        things: [
+          { model: () => E.make('bridge', { span: 46, side: 40 }), s: 'span+72', lat: 0, pad: 0 },
+          { model: () => E.make('wheel', { d: 56 }), s: 'span+150', lat: 82, face: 'road' },
+          { model: keep('rainbow', 'rainbow', { r: 90, shown: false }), s: 'farbank+60', lat: -230, face: 'road', pad: 0 },  // far over the river on her left
+        ],
+        scatter: [
+          { model: still('lamp'), every: 24, lat: [-6.4, 6.4], face: 'road', s: ['embankment', 'span-6'] },
+          { model: still('lamp'), every: 24, lat: [-6.4, 6.4], face: 'road', s: ['farbank+6', 'palace'] },
+          { model: 'broadleaf', opts: { h: 10, trunk: '#b8a890' }, n: 26, lat: [12, 60], s: ['farbank', 'palace'] },
+        ],
+        beats: ['line', 'teacups', 'zig', 'brollies', 'bigstar', 'line', 'heart', 'teacups'] },
+
+      { id: 'palace', name: 'הארמון',
+        path: [{ r: 80, turn: 50, rise: 2, mark: 'park' }, { go: 100, rise: -2, mark: 'mall' }, { r: 220, turn: -14 }, { go: 120, mark: 'guards' }, { go: 46, mark: 'forecourt' }],
+        road: { kind: 'asphalt', col: '#cf8473', col2: '#c97c6b', lane: false, dash: false, kerb: '#eadfcc' },     // the avenue to the palace is red
+        land: { ground: ['#a9db86', '#99d07a'], verge: '#e8dcc6', roll: 0.6, width: 150 },
+        sky: { base: 'meadow', far: 480 },
+        things: [
+          { model: keep('clock', 'clocktower'), s: 'park+26', lat: -40, face: 'road' },
+          { model: () => E.make('palace', { w: 72 }), s: 'end+64', lat: 0, face: 'back' },
+          { model: keep('gates', 'gates', { w: 13, wing: 24 }), s: 'end+22', lat: 0, face: 'back', pad: 0 },
+          { model: () => E.make('sentrybox'), s: 'guards+10', lat: -8.6, face: 'road' }, { model: () => E.make('sentrybox'), s: 'guards+10', lat: 8.6, face: 'road' },
+          { model: () => E.make('sentrybox'), s: 'guards+70', lat: -8.6, face: 'road' }, { model: () => E.make('sentrybox'), s: 'guards+70', lat: 8.6, face: 'road' },
+          { model: () => E.make('sentrybox'), s: 'end+14', lat: -12.5, face: 'back' }, { model: () => E.make('sentrybox'), s: 'end+14', lat: 12.5, face: 'back' },
+        ].concat([0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [-1, 1].map((sd) => ({ model: () => E.make('flag', { h: 7, w: 2.2, seed: i * 2 + (sd > 0 ? 1 : 0) }), s: 'mall+' + (i * 30 + 6), lat: sd * 6.9, face: 'road', pad: 0 })))),
+        actors: [ // the guards salute when she rings; a corgi with a crown waits by the gates and barks hello
+          { make: () => E.make('guard', { seed: 0 }), s: 'guards+11.4', lat: -7.4 }, { make: () => E.make('guard', { seed: 1 }), s: 'guards+11.4', lat: 7.4 },
+          { make: () => E.make('guard', { seed: 2 }), s: 'guards+71.4', lat: -7.4 }, { make: () => E.make('guard', { seed: 3 }), s: 'guards+71.4', lat: 7.4 },
+          { make: () => E.make('guard', { seed: 4 }), s: 'end+12.6', lat: -11, face: 'back' }, { make: () => E.make('guard', { seed: 0 }), s: 'end+12.6', lat: 11, face: 'back' },
+          { make: () => E.make('corgi', { seed: 0, crown: true }), s: 'end+5', lat: -6.6, face: -150 },
+        ],
+        scatter: [
+          { model: 'broadleaf', opts: { h: 10, trunk: '#b8a890', cols: ['#6cbf6a', '#58ad5e', '#82cc72'] }, every: 15, lat: [-9.8, 9.8], s: ['park+56', 'forecourt-4'] },
+          { model: still('deckchair'), variants: 4, n: 34, lat: [12, 36], face: 'road', s: ['mall', 'forecourt-12'] },
+          { model: 'flowers', n: 70, lat: [11, 40], s: ['park', 'forecourt'] },
+          { model: 'bench', every: 45, lat: [-11.5, 11.5], face: 'road', s: ['mall+12', 'forecourt-10'] },
+          { model: 'broadleaf', opts: { h: 11, trunk: '#b8a890' }, n: 50, lat: [40, 120], s: ['park', 'end+40'] },
+        ],
+        beats: ['line', 'corgi', 'teacups', 'zig', 'brollies', 'corgi', 'jumpstars', 'bigstar', 'corgis', 'line'] },
+    ],
+    water: [{ kind: 'river', pts: [['span+72', -260], ['span+72', 260]], w: 130, depth: 3, drop: 9, bank: 6, color: '#6fbfe0', edge: '#a6dcef' }],
+    patches: [{ s: ['forecourt', 'end+100'], lat: [-46, 46], colors: ['#e8d8bf', '#dfcfb5'], flat: true }],
+
+    /* the bits this place adds to the level (each takes about 24 m from s on) */
     beats: {
-      brollies(s, h) { const a = h.kit.lane(), b = h.kit.other(a); [[5, a], [12.5, (a + b) / 2], [20, b]].forEach(([d, l], i) => h.treasure(E.make('umbrella', { seed: i + Math.round(s) }), s + d, l, 'heart')); },
-      teacups(s, h) { const l = h.kit.lane(); for (let i = 0; i < 4; i++) h.treasure(E.make('teacup', { seed: i + Math.round(s) }), s + 3 + i * 5.5, l, 'heart'); },
-      puddle(s, h) { const l = h.kit.lane(); h.kit.line(s + 1, 2, l); h.obstacle(DU.rideModels.make('puddle', { seed: Math.round(s) }), s + 11, l, 'puddle'); h.kit.arc(s + 11, l); },
-      puddles(s, h) { const free = h.kit.lane(); h.api.LANES.forEach((l) => { if (l !== free) h.obstacle(DU.rideModels.make('puddle', { seed: Math.round(s + l) }), s + 10, l, 'puddle'); }); h.kit.line(s + 3, 4, free); },
-      corgi(s, h) { const sd = h.kit.side(); h.crosser(E.make('corgi', { seed: Math.round(s) % 3, mode: 'sit' }), s + 14, sd, { speed: 1.9, kind: 'corgi', sorry: 'הב! סליחה!' }); h.kit.line(s + 3, 3, 0); },
-      corgis(s, h) { const sd = h.kit.side(); [0, 1, 2].forEach((i) => h.crosser(E.make('corgi', { seed: i, mode: 'sit', size: i === 2 ? 1.0 : 1.3 }), s + 10 + i * 1.6, sd, { speed: 1.7, kind: 'corgi', sorry: 'הב! סליחה!' })); h.kit.line(s + 18, 3, 0); },
+      brollies(s, h) { const a = h.kit.lane(), b = h.kit.other(a); h.treasure(E.make('umbrella', { seed: Math.round(s) }), s + 6, a, 'heart'); h.kit.line(s + 9, 3, (a + b) / 2, 2.6); h.treasure(E.make('umbrella', { seed: Math.round(s) + 1 }), s + 19, b, 'heart'); },
+      teacups(s, h) { const l = h.kit.lane(); h.kit.line(s + 2, 2, l); for (let i = 0; i < 3; i++) h.treasure(E.make('teacup', { seed: i + Math.round(s) }), s + 9 + i * 5, l, i === 2 ? 'heart' : 'star'); },
+      puddles(s, h) { const free = h.kit.lane(); h.LANES.forEach((l) => { if (l !== free) { const p = DU.rideModels.make('puddle', { seed: Math.round(s + l) }); h.obstacle(p, s + 11, l, 'puddle'); } }); h.kit.line(s + 3, 4, free); h.hint(s + 1, 'jump'); },
+      corgi(s, h) { const sd = h.kit.side(); h.crosser(E.make('corgi', { seed: Math.round(s) % 3, mode: 'sit' }), s + 14, sd, { speed: 1.9, kind: 'corgi', sorry: 'הב! סליחה!', cry: bark(h.api) }); h.kit.line(s + 3, 3, 0); },
+      corgis(s, h) { const sd = h.kit.side(); [0, 1, 2].forEach((i) => h.crosser(E.make('corgi', { seed: i, mode: 'sit', size: i === 2 ? 1.0 : 1.3 }), s + 10 + i * 1.8, sd, { speed: 1.7, kind: 'corgi', sorry: 'הב! סליחה!', cry: bark(h.api) })); h.kit.line(s + 18, 3, 0); },
     },
 
-    /* the bell and the moments of the way (phase B wires these with the kit's update) */
-    bell: { phonebox: 'ring', guard: 'salute', corgi: 'bark', reward: 1 },          // each one who answers the first time: a star
-    moments: [
-      { at: 'park+10', what: 'chime' },                                                 // the clock tower plays its four-note tune
-      { at: 'bridge+22', what: 'clear' },                                               // the drizzle stops, the rainbow shows
-      { at: 'end', what: 'open' },                                                      // the palace gates swing open
-    ],
+    /* the moments of the way */
+    enter: {
+      bridge(api) { if (REF.rainbow) REF.rainbow.userData.show(); [784, 988, 1175, 1568].forEach((f, i) => api.tone(f, { at: i * 0.1, dur: 0.4, type: 'sine', vol: 0.06 })); }, // the rain stops: a rainbow
+    },
+    update(dt, api, R) {
+      const g = api.g;
+      if (!R.eng) R.eng = { chimed: false, opened: false };
+      const S = R.eng;
+      if (!S.chimed && g.s > api.data.marks.park + 6 && g.mode === 'ride') { // the clock tower plays its four notes as she passes
+        S.chimed = true;
+        if (REF.clock) REF.clock.userData.chime(4.2);
+        [415.3, 370, 329.6, 246.9].forEach((f, i) => { api.tone(f, { at: i * 0.5, dur: 1.1, type: 'sine', vol: 0.07 }); api.tone(f * 2, { at: i * 0.5, dur: 0.6, type: 'triangle', vol: 0.02 }); });
+      }
+      if (!S.opened && g.s > api.L - 32) { S.opened = true; if (REF.gates) REF.gates.userData.open(); }
+    },
+
+    /* what the kit has no rule for */
+    build(kit) {
+      const T = kit.T, root = kit.root, pos = kit.pos, flat = (s, lat) => { const q = kit.at(s, lat, 0); q.y = kit.groundAt(q.x, q.z); return q; };
+      // the car lane on her right and the pavements, painted on the ground along the street
+      const s0 = pos('gate') + 18, s1 = pos('bridge') - 4;
+      kit.paint(s0, s1, ST.lane[0], ST.lane[1], TARMAC, 0.05); kit.paint(s0, s1, ST.lane[1], ST.lane[1] + 0.3, '#cfc5b6', 0.09);
+      kit.paint(pos('start') - 20, s1, ST.paveL[0], ST.paveL[1], PAVE, 0.05); kit.paint(s0, s1, ST.paveR[0], ST.paveR[1], PAVE, 0.05);
+      for (let s = s0; s < s1; s += 9) kit.paint(s, s + 3, ST.carLat - 0.07, ST.carLat + 0.07, '#f7f3ea', 0.07);
+      // the rows of houses: terraces of four, side by side along the curve, merged by threes (a few draws each)
+      [[ST.houseL, 'gate+26', 'bridge-6', [0, 5, 2, 7, 1, 4, 10, 3, 6, 9, 13, 8, 11]], [ST.houseR, 'gate+34', 'bridge-14', [4, 2, 9, 6, 11, 0, 5, 12, 3, 8, 1, 7]]].forEach(([lat, a, b, seeds]) => {
+        let s = pos(a), prev = null, batch = [], bs = s, i = 0;
+        const end = pos(b), flush = () => { if (!batch.length) return; const grp = E.merged(batch); kit.add(grp, (bs + s) / 2); batch = []; };
+        while (s < end) {
+          const q = flat(s, lat);
+          if (prev && Math.hypot(q.x - prev.x, q.z - prev.z) < 22.9) { s += 0.5; continue; }
+          batch.push({ kind: 'terrace', opts: { n: 4, seed: seeds[i % seeds.length] }, x: q.x, y: q.y, z: q.z, ry: kit.faceOf('road', q, lat) });
+          if (batch.length === 1) bs = s;
+          prev = q; i++;
+          if (batch.length === 3) flush();
+          s += 11;
+        }
+        flush();
+      });
+      // buses and cabs roll slowly towards her in their lane, and go round again; the boats sail along the river
+      const cars = [['bus', 'gate+130'], ['cab', 'gate+70'], ['cab', 'shops+90'], ['bus', 'shops+180'], ['cab', 'shops+230']].map(([kind, at], i) => {
+        const obj = E.make(kind, { seed: i }); root.add(obj);
+        return { obj, s: pos(at), v: kind === 'bus' ? 4.2 : 5.2 };
+      });
+      const parked = E.make('cab', { seed: 9 }); { const q = flat(pos('shops') + 44, ST.carLat + 1.4); parked.position.set(q.x, q.y, q.z); parked.rotation.y = q.ry + PI; kit.add(parked, pos('shops') + 44); }
+      const sB = pos('span') + 72, riv = [['boat', { variant: 0 }, -90, 2.4], ['boat', { variant: 1 }, 30, -1.7], ['boat', { variant: 0, seed: 3 }, 120, -2.1]].map(([kind, o, lat, v]) => {
+        const obj = E.make(kind, o); root.add(obj); return { obj, lat, v };
+      });
+      // a guard marches up and down the avenue
+      const mg = E.make('guard', { seed: 2, march: true }), mall = [pos('mall') + 8, pos('guards') - 8];
+      root.add(mg);
+      const M = { s: mall[0] + 20, dir: 1 }, mv = { obj: mg, s: M.s, lat: -7.6, sp: { x: 0, y: 0, z: 0, r: 2 }, actor: true, range: 200, back: 60, hello: true, def: {}, update() {} };
+      kit.movers.push(mv); // (so the kit lets him salute when she rings; we move him ourselves)
+      const placeCar = (c) => { const q = kit.at(c.s, ST.carLat, 0); c.obj.position.set(q.x, kit.groundAt(q.x, q.z) + 0.02, q.z); c.obj.rotation.y = q.ry + PI; };
+      cars.forEach(placeCar);
+      return {
+        update(dt, t, sNow) {
+          cars.forEach((c) => {
+            const d = c.s - sNow, on = d < 240 && d > -40;
+            c.obj.visible = on;
+            if (!on) { if (d <= -40) { c.s = Math.min(s1 - 6, sNow + 230 + c.v * 8); placeCar(c); } return; } // (round again: ahead of her)
+            c.s -= c.v * dt;
+            if (c.s < s0 + 4) c.s = Math.min(s1 - 6, sNow + 230);
+            placeCar(c); c.obj.userData.drive(dt, c.v); c.obj.userData.update(dt, t);
+          });
+          const near = Math.abs(sNow - sB) < 320;
+          riv.forEach((b) => {
+            b.obj.visible = near;
+            if (!near) return;
+            b.lat += b.v * dt; if (b.lat > 135) b.lat = -135; if (b.lat < -135) b.lat = 135;
+            const q = kit.at(sB, b.lat, 0), w = kit.waterAt(q.x, q.z);
+            b.obj.position.set(q.x, w ? w.level : q.y - 9, q.z); b.obj.rotation.y = q.ry + (b.v > 0 ? PI / 2 : -PI / 2); b.obj.userData.update(dt, t);
+          });
+          // the marching guard
+          M.s += M.dir * 1.1 * dt; if (M.s > mall[1]) M.dir = -1; if (M.s < mall[0]) M.dir = 1;
+          const q = flat(M.s, -7.6);
+          mg.position.set(q.x, q.y, q.z); mg.rotation.y = q.ry + (M.dir > 0 ? 0 : PI);
+          mv.s = M.s; mv.sp.x = q.x; mv.sp.y = q.y + 1; mv.sp.z = q.z;
+          if (mg.visible) { mg.userData.walk(dt, 1.1); mg.userData.update(dt, t); }
+        },
+      };
+    },
 
     /* the icon of the progress bar and the end card: a red bus */
     icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#4b3564" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'
       + '<rect x="5" y="9" width="38" height="29" rx="5" fill="#ff6b6b"/>'
-      + '<path d="M9 15H39M9 26H39" fill="none" stroke-width="2"/><rect x="9" y="15" width="30" height="7" rx="1.5" fill="#bfe6ff" stroke-width="2"/>'
-      + '<rect x="9" y="27" width="20" height="6" rx="1.500" fill="#bfe6ff" stroke-width="2"/><path d="M33 27V38" fill="none" stroke-width="2"/>'
-      + '<circle cx="14" cy="39" r="4" fill="#4b3564"/><circle cx="34" cy="39" r="4" fill="#4b3564"/><path d="M5 24H43" fill="none" stroke="#fff3d6" stroke-width="1.6"/>'
+      + '<rect x="9" y="14" width="30" height="7" rx="1.500" fill="#bfe6ff" stroke-width="2"/>'
+      + '<rect x="9" y="26" width="19" height="7" rx="1.500" fill="#bfe6ff" stroke-width="2"/><path d="M33 26V38" fill="none" stroke-width="2"/>'
+      + '<circle cx="14" cy="39" r="4" fill="#4b3564"/><circle cx="34" cy="39" r="4" fill="#4b3564"/>'
       + '</g></svg>',
 
-    /* arriving: the bells of the clock tower ring their famous four-note tune twice, then a little fanfare */
+    /* arriving: the bells of the clock tower ring their four-note tune twice, then a little fanfare */
     sound(api) {
-      const bell = (f, at) => { api.tone(f, { at, dur: 0.9, type: 'sine', vol: 0.11 }); api.tone(f * 2, { at, dur: 0.5, type: 'triangle', vol: 0.03 }); };
+      const bell = (f, at) => { api.tone(f, { at, dur: 0.9, type: 'sine', vol: 0.1 }); api.tone(f * 2, { at, dur: 0.5, type: 'triangle', vol: 0.03 }); };
       [415.3, 370, 329.6, 246.9, 329.6, 370, 415.3, 329.6].forEach((f, i) => bell(f, i * 0.32 + (i >= 4 ? 0.2 : 0)));
       [523, 659, 784, 1047].forEach((f, i) => api.tone(f, { at: 2.9 + i * 0.09, dur: 0.3, type: 'triangle', vol: 0.09 }));
     },
   };
+  /* a corgi's woof when she comes too close (it is not hurt: it hops aside) */
+  function bark(api) { return () => { api.tone(520, { dur: 0.09, type: 'square', vol: 0.05, slide: 380 }); api.tone(560, { at: 0.14, dur: 0.09, type: 'square', vol: 0.05, slide: 400 }); }; }
+
+  E.plan = spec; // the plan, as data
+  L.place('england', spec);
 })();

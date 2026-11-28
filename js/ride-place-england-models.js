@@ -456,7 +456,7 @@
     u.r = 0.7; u.h = 2.85;
     /* ring(): somebody is calling: the box shakes for a moment (for when she rings her bell next to it) */
     let rt = -1;
-    u.ring = function () { rt = 0; };
+    u.ring = u.hello = function () { rt = 0; }; // (hello: what the land kit calls when she rings her bell nearby)
     u.update = function (dt) {
       if (rt < 0) return;
       rt += dt;
@@ -642,6 +642,7 @@
     u.r = 0.32; u.h = d.H; u.variant = v;
     let ph = seed * 1.3, amp = 0, walked = false, st = 0, k = 0;
     u.salute = function (secs) { st = secs || 2.6; };
+    u.hello = function () { u.salute(); };
     u.saluting = () => st > 0;
     u.walk = u.march = function (dt, speed) { const s = Math.abs(speed || 0); ph += dt * s * 3.4; amp = damp(amp, Math.min(1, s / 1.1), 8, dt); walked = true; };
     u.update = function (dt, t) {
@@ -704,7 +705,8 @@
     u.turn = function (rad) { all.rotation.y = rad; };
     u.cheer = function (on) { cheerOn = on !== false; };
     u.bark = function (secs) { hop = secs || 1.2; };
-    u.bump = function () { u.bumped = true; hop = 0.9; }; // it is not hurt: it hops and wags
+    u.hello = function () { u.bark(1.4); };
+    u.bump = u.hop = function () { u.bumped = true; hop = 0.9; }; // it is not hurt: it hops and wags (hop: the land kit's crosser)
     u.update = function (dt, t) {
       if (md === 'walk') u.walk(dt, u.speed);
       if (!walked) amp = damp(amp, 0, 8, dt);

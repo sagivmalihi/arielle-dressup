@@ -547,7 +547,7 @@
     u.r = 0.8; u.h = 2.0;
     const ph = seed * 1.7;
     let wt = 0, wk = 0;
-    u.wave = function (secs) { wt = secs || 2.2; };
+    u.wave = u.hello = function (secs) { wt = secs || 2.2; }; // (hello: what the land kit calls when she rings her bell nearby)
     u.update = function (dt, t) {
       wt = Math.max(0, wt - dt); wk = damp(wk, wt > 0 ? 1 : 0, 8, dt);
       const stroke = Math.sin(t * 3.1 + ph) * 0.18 * (1 - wk);
@@ -585,7 +585,7 @@
     const p0 = {}, p1 = {};
     let ft = -1;
     u.r = R; u.h = 0.5;
-    u.fly = function () { if (ft < 0) ft = 0; };
+    u.fly = u.hello = function () { if (ft < 0) ft = 0; };
     u.flying = () => ft >= 0;
     u.update = function (dt, t) {
       if (ft >= 0) { ft += dt; if (ft > FT + 1.5) ft = -1; }
@@ -640,7 +640,8 @@
     u.turn = function (rad) { all.rotation.y = rad; };
     u.cheer = function (on) { cheerOn = on !== false; };
     u.bark = function (secs) { hop = secs || 1.2; };
-    u.bump = function () { u.bumped = true; hop = 0.9; };
+    u.hello = function () { u.bark(1.4); };
+    u.bump = u.hop = function () { u.bumped = true; hop = 0.9; };
     u.update = function (dt, t) {
       if (md === 'walk') u.walk(dt, u.speed);
       if (!walked) amp = damp(amp, 0, 8, dt);
@@ -830,6 +831,7 @@
     u.r = R + 1.1; u.h = H + 3.6;
     let bt = 0, bk = 0, ang = 0;
     u.bob = function (secs) { bt = secs || 4; };
+    u.hello = function () { u.bob(4.5); };
     u.bobbing = () => bt > 0;
     u.update = function (dt, t) {
       bt = Math.max(0, bt - dt); bk = damp(bk, bt > 0 ? 1 : 0, 3, dt);
