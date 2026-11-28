@@ -108,11 +108,12 @@
 
     /* the pond of the red bridge (koi live in it), and a small one in the garden at the end */
     water: [{ kind: 'pond', s: 'bridge+14', lat: 0, r: 15, rx: 26, rz: 11, drop: 1.25 }, { kind: 'pond', s: 'end-28', lat: -15, r: 6.5 }],
-    /* far away: green hills; the snow-capped mountain fills the horizon of the last stretch */
+    /* far away: green hills; the snow-capped mountain fills the horizon of the last stretch, which heads 10–30° to the
+       right of the line from start to end (the kit turns a backdrop's dir toward her left: −18 is where she rides) */
     backdrops: [
       { kind: 'hills', dir: 0, span: 150, h: 70, color: '#93c29a' },
-      { kind: 'mountains', dir: 70, span: 100, h: 140, color: '#a6b8dc', s: ['gates+200', 'end+100'] },
-      { kind: 'peak', dir: 38, span: 46, h: 330, color: '#8d9fdc', snow: '#ffffff', snowAt: 0.62, s: ['gates+260', 'end+100'] },
+      { kind: 'mountains', dir: 45, span: 90, h: 140, color: '#a6b8dc', s: ['gates+200', 'end+100'] },
+      { kind: 'peak', dir: -16, span: 66, h: 470, color: '#8d9fdc', snow: '#ffffff', snowAt: 0.62, s: ['gates+260', 'end+100'] },
     ],
 
     things: [

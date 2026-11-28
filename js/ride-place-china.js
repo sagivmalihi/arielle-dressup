@@ -145,9 +145,10 @@
       R = { dragon: null, sky: null, released: false, cheered: false };
       const T = kit.T, K = kit.K;
       // the wall beyond both ends of the part she rides on, and a branch on a far ridge: [s, lat] in the frame of the way
+      // (each one leaves her wall just outside its parapet, at the height of its walk, so nothing of it lies across her way)
       const walls = [
-        [['onwall', 0], ['onwall-24', -10], ['onwall-60', -36], ['onwall-110', -70], ['onwall-170', -76], ['onwall-240', -110], ['onwall-320', -170]],
-        [['wallend+30', 0], ['wallend+60', 26], ['wallend+100', 70], ['wallend+150', 104], ['wallend+220', 100], ['wallend+300', 150], ['wallend+380', 220]],
+        [['onwall+6', -8.6], ['onwall-16', -24], ['onwall-56', -50], ['onwall-106', -80], ['onwall-170', -90], ['onwall-240', -120], ['onwall-320', -175]],
+        [['wallend-6', 8.6], ['wallend+24', 30], ['wallend+70', 74], ['wallend+130', 106], ['wallend+200', 104], ['wallend+280', 150], ['wallend+360', 220]],
         [['tower2-60', -150], ['tower2+20', -175], ['tower2+120', -160], ['tower2+230', -205], ['tower2+320', -260]],
       ];
       walls.forEach((list, i) => {
@@ -157,7 +158,7 @@
           if (k) { // between two points, every 4 m, on the ground there
             const p = pts[pts.length - 1], n = Math.max(1, Math.round(Math.hypot(q.x - p[0], q.z - p[2]) / 4));
             for (let j = 1; j <= n; j++) { const x = p[0] + ((q.x - p[0]) * j) / n, z = p[2] + ((q.z - p[2]) * j) / n; pts.push([x, kit.groundAt(x, z), z]); }
-          } else pts.push([q.x, i === 2 ? kit.groundAt(q.x, q.z) : q.y - 6, q.z]);
+          } else pts.push([q.x, i === 2 ? kit.groundAt(q.x, q.z) : kit.roadY(s0) - 6, q.z]); // (its walk level with hers where it leaves it)
         });
         const m = new T.Mesh(kit.ownG(C.wallAlong(pts, { h: 6, w: 7, foot: 6, lite: true, towers: 90 })), K.vmat());
         m.name = 'china-far-wall';

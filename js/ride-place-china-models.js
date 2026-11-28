@@ -874,7 +874,7 @@
      make(kind, opts) → THREE.Group      opts.seed picks the variant; opts.size: 's' | 'm' | 'l' | 'xl' | a number
      ---------------------------------------------------------------------------------
      watchtower     a tower of the wall to ride through: userData.inner (9), clear (3.6; top 5.1 under the arch),
-                    depth (9); pass() (its lanterns swing); opts.inner
+                    depth (9); pass() (its lanterns swing); opts.inner, opts.foot (down to the ground below a wall)
      wall           a straight piece of the wall with a tower (opts.len, opts.towers, opts.lite);
                     C.wallAlong(pts, opts) draws the wall along any line over the hills
      mist           soft white layers lying in a valley; opts.r, opts.n
