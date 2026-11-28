@@ -19,13 +19,14 @@
                                     the ice-cream stand
    When she rings her bell the cats meow, the flamingos lift their heads and the donkey brays.
 
-   Two keys of ours that the kit does not read: onSea (stand on the sea, base.y) and onWater (stand in the pond, at its
-   level). Phase B turns them into heights when the place is handed to the kit. */
+   Two keys of ours that the kit does not read (yet): onSea (it stands on the sea, base.y) and onWater (it stands in the
+   pond, at its level). Such things and actors are put down by our build(kit), with the height that makes it so.
+
+   The place registers itself with the kit: DU.rideLand.place('cyprus', plan()) → DU.RIDE_PLACE.cyprus. */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
   const C = ((DU.rideScene = DU.rideScene || {}).cyprus = DU.rideScene.cyprus || {});
-  const PI = Math.PI;
 
   /* the sea is the far ground of the whole place; the road starts 7 m above it */
   const SEA_Y = -7;
@@ -33,9 +34,12 @@
   /* ---------- our models, in the shapes the kit takes ---------- */
   /* for scatter: (rnd, o) → the still geometry of a model (o.seed = the variant the kit asks for) */
   const still = (kind, opts) => (rnd, o) => C.still(kind, Object.assign({}, opts, { seed: (o && o.seed) || 0 }));
-  /* for things and actors: () → a live model. Every live animal is also noted here, so the bell can find who is near */
-  let who = [];
+  /* for things and actors: () → a live model. Every live animal is also noted here, so the bell can find who is near
+     (the list keeps only those of the ride that is on: see build) */
+  let who = [], KIT = null;
   const live = (kind, opts, tag) => () => { const m = C.make(kind, opts); if (tag) who.push({ tag, obj: m }); return m; };
+  /* the height of the ground under an object of the world (the kit of the ride that is on) */
+  const groundUnder = (obj) => (KIT ? KIT.groundAt(obj.position.x, obj.position.z) : obj.position.y);
 
   /* ---------- the level: the place's own beats (each takes about 24 m from s on, like the game's own) ---------- */
   const meow = (api) => () => { api.tone(880, { dur: 0.14, type: 'triangle', vol: 0.09, slide: 1320 }); api.tone(1320, { at: 0.12, dur: 0.22, type: 'triangle', vol: 0.07, slide: 760 }); };
@@ -62,16 +66,17 @@
   /* ---------- the plan ---------- */
   C.plan = function () {
     who = []; n = 0;
-    const cats = [], flamingos = [];
+    const cats = [], flamingos = [], wet = [];
     // the cats of the village that answer her bell: on doorsteps and by the road, every 34 m, sides taking turns
     // (a little bigger than the cats of the street at home, so she sees them from the saddle among the houses)
     for (let k = 0; k < 11; k++) cats.push({ make: live('cat', { seed: 10 + k, mode: ['sit', 'loaf', 'sun'][k % 3], size: 1.2 }, 'cat'), s: 'village+' + (24 + k * 34), lat: (k % 2 ? 1 : -1) * (5.5 + (k % 3) * 0.35), face: 'road', turn: (k % 2 ? 1 : -1) * 25 });
     // two cats by the airport and one on the boardwalk: Cyprus has cats everywhere
     cats.push({ make: live('cat', { seed: 30, mode: 'sit', variant: 'ginger' }, 'cat'), s: 24, lat: 5.6, face: 'road', turn: -30 }, { make: live('cat', { seed: 31, mode: 'loaf', variant: 'white' }, 'cat'), s: 40, lat: -5.8, face: 'road' }, { make: live('cat', { seed: 32, mode: 'sun', variant: 'calico' }, 'cat'), s: 'kiosk+20', lat: -5.4, face: 'road' });
     // the flamingos of the lagoon, some feeding and some standing tall; on the water (onWater: stand at the pond's level)
-    [[8, 18], [14, 23], [19, 29], [26, 20], [31, 33], [38, 24], [44, 28], [50, 19], [57, 31]].forEach(([ds, lat], k) => flamingos.push({ make: live('flamingo', { seed: k, shadow: false }, 'flamingo'), s: 'lagoon+' + ds, lat, face: k * 70, onWater: true, look: false }));
+    [[8, 18], [14, 23], [19, 29], [26, 20], [31, 33], [38, 24], [44, 28], [50, 19], [57, 31]].forEach(([ds, lat], k) => flamingos.push({ make: live('flamingo', { seed: k, shadow: false }, 'flamingo'), s: 'lagoon+' + ds, lat, y: -0.12, face: k * 70, onWater: true, look: false }));
+    let arrived = false;
 
-    return {
+    const spec = {
       seed: 357,
       base: { water: true, y: SEA_Y, color: '#3fc6d8' },
       land: { ground: ['#e3d9a0', '#d6cf8f'], verge: '#e9dfb0', sand: '#f3e2b3', earth: '#d9b98a' },
@@ -120,8 +125,7 @@
             { model: still('cypress'), per: 2, lat: [22, 60], variants: 2 },
           ],
           things: [
-            { model: live('windmill', { seed: 0 }), s: 'mill+12', lat: 24, y: 2, face: 'road', pad: 6 },
-            { model: live('house', { seed: 9, variant: 1 }), s: 'square+20', lat: -13, face: 'road', pad: 6 },
+            { model: live('windmill', { seed: 0 }), s: 'mill+12', lat: 24, face: 'road', pad: 6 },
           ],
           actors: cats.slice(0, 11).concat([
             { make: live('donkey', { seed: 0 }, 'donkey'), s: 'donkey+12', lat: -6.6, face: 'road', turn: 25 },
@@ -148,7 +152,12 @@
           actors: flamingos.concat([
             // the turtle and her babies walk across the sand to the sea (the tick moves her, about 35 cm a second)
             { make: live('turtle', { seed: 0, babies: 3, size: 1.3 }), s: 'lagoon+6', lat: -8, face: 'away', look: false, hello: false, range: 120,
-              tick(obj, dt) { const u = obj.userData; u.went = (u.went || 0) + dt; if (u.went > 80) return; obj.position.x += Math.sin(obj.rotation.y) * 0.35 * dt; obj.position.z += Math.cos(obj.rotation.y) * 0.35 * dt; u.walk(dt, 0.35); } },
+              tick(obj, dt) {
+                const u = obj.userData; u.went = (u.went || 0) + dt;
+                if (u.went > 80) return; // (in the sea by then)
+                obj.position.x += Math.sin(obj.rotation.y) * 0.35 * dt; obj.position.z += Math.cos(obj.rotation.y) * 0.35 * dt;
+                obj.position.y = Math.max(groundUnder(obj), SEA_Y - 0.2); u.walk(dt, 0.35);
+              } },
             { make: live('gull', { seed: 5, y: 8, radius: 9 }), s: 'lagoon+40', lat: -24, look: false, hello: false },
             { make: live('gull', { seed: 6, mode: 'stand' }), s: 'kiosk+8', lat: -6.0, look: false, hello: false },
             // the ice-cream stand by the end of the way: its seller waves when she rings and when she arrives
@@ -157,7 +166,8 @@
           beats: ['line', 'ball', 'zig', 'jumpstars', 'heart', 'ball', 'gem', 'line'] },
       ],
       water: [{ kind: 'pond', s: 'lagoon+34', lat: 26, r: 17, rz: 12, drop: 0.6, turn: 0 }],
-      backdrops: [{ kind: 'mountains', from: 30, to: 150, h: 0.1, color: '#a9bfd8' }], // the Troodos far inland, on her right
+      // the mountains far inland, on her right (dir: degrees from the way she rides, − = to her right), soft green hills nearer
+      backdrops: [{ kind: 'mountains', dir: -65, span: 110, h: 150, color: '#a9bfd8', n: 6 }, { kind: 'hills', dir: -40, span: 90, h: 45, color: '#b8cf9a', dist: 1100 }],
       things: [
         // the little airport where she lands: the gate over the road (she rides through it: +2 stars) and the flag
         { model: live('airgate'), s: 14, lat: 0, face: 'back', gate: true, stars: 2, pad: 7 },
@@ -182,7 +192,28 @@
         api.tone(1500, { at: 0.62, dur: 0.2, type: 'sine', vol: 0.05, slide: 2000 }); api.tone(1700, { at: 0.86, dur: 0.32, type: 'sine', vol: 0.05, slide: 1150 });
         api.tone(880, { at: 1.3, dur: 0.14, type: 'triangle', vol: 0.08, slide: 1320 }); api.tone(1320, { at: 1.42, dur: 0.24, type: 'triangle', vol: 0.06, slide: 760 });
       },
+      /* the seller of the ice-cream stand waves her in as she arrives */
+      update(dt, api) {
+        if (arrived || api.g.s < api.L - 14) return;
+        arrived = true;
+        who.forEach((w) => { if (w.tag === 'kiosk' && w.obj.userData.cheer) w.obj.userData.cheer(true); });
+      },
     };
+    // what stands on the sea or in the lagoon is put down by build (below), at the height of the water there
+    [spec].concat(spec.stretches).forEach((z) => ['things', 'actors'].forEach((k) => {
+      if (z[k]) z[k] = z[k].filter((d) => { if (!d.onSea && !d.onWater) return true; wet.push(Object.assign({ list: k }, d)); return false; });
+    }));
+    spec.build = function (kit) {
+      KIT = kit; arrived = false;
+      who = who.filter((w) => w.obj.parent === kit.root); // (the animals of an earlier ride are gone with its world)
+      wet.forEach((d) => {
+        const s = kit.pos(d.s), q = kit.at(s, d.lat || 0), g = kit.groundAt(q.x, q.z), w = d.onWater ? kit.waterAt(q.x, q.z) : null;
+        const level = d.onSea ? SEA_Y : w ? w.level : g, def = Object.assign({}, d, { y: level - g + (d.y || 0) });
+        if (d.list === 'actors') kit.actor(def); else kit.thing(def);
+      });
+      return { dispose() { KIT = null; who = []; } };
+    };
+    return spec;
   };
   /* the end of the progress bar and the end-card row: a beach umbrella over a little wave */
   const ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#3b3560" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">'
@@ -192,6 +223,8 @@
     + '<circle cx="35" cy="37" r="4.200" fill="#ffe14d" stroke-width="2.200"/>'
     + '<path d="M3 44Q7.500 40.500 12 44T21 44T30 44T39 44T46 43" fill="none" stroke="#3fa8d8"/>'
     + '</g></svg>';
-  /* the beats this place adds to the game's own (exposed for the model sheets and phase B) */
+  /* the beats this place adds to the game's own */
   C.BEATS = Object.keys(BEATS);
+
+  if (DU.rideLand && DU.rideLand.place) DU.rideLand.place('cyprus', C.plan());
 })();
