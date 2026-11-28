@@ -82,6 +82,10 @@
      DU.rideLand.signPost(text, { h, size, bg, fg, border, post, double }) · DU.rideLand.gate({ w 9.6, h 5.2, text, size,
      wood, bg, fg, border }) (a wooden gate over the road) · DU.rideLand.collectible(geometry, { size, y, glow, glowK, seed })
      · DU.rideLand.prim: box, cyl, cone, ico, ball, blade, tint (the painted primitives the stock is drawn with).
+     FACING: a model's front is its +z. face: 'along' (default for things: its front looks the way she rides) · 'back'
+     (it looks at her as she comes) · 'road' (it looks at the middle of the road, on either side) · 'away' · degrees,
+     turned from 'along': +90 = its front looks to her left, −90 = to her right (so 90 on her right side and −90 on her
+     left side also face the road). turn: degrees more, the same way round.
      things  { model, opts, s, lat, y, face: 'along' | 'back' | 'road' | 'away' | degrees, turn, scale, gate: true (she
              rides through it: userData.pass() is called, +stars (2)), pad (metres kept clear of scatter round it),
              float: true (it stands at the water's level — a stream, a pond or the sea — not on the ground), bob (how much
@@ -324,7 +328,7 @@
       if (!it.go && ds < clamp(g.v * 4.7, 30, 100)) { it.go = true; if (u.mode) { u.mode('walk'); u.speed = it.speed; } }
       if (it.go && !it.stopped) {
         it.lat += it.dir * it.speed * dt;
-        api.place(it.obj, it.s, it.lat, 0, false, it.dir > 0 ? PI / 2 : -PI / 2);
+        api.place(it.obj, it.s, it.lat, 0, false, it.dir > 0 ? -PI / 2 : PI / 2); // (+z toward where it goes: −90° turns it to her right)
         if (Math.abs(it.lat) > it.end && Math.sign(it.lat) === it.dir) { it.stopped = true; if (u.mode) u.mode('sit'); }
       }
       // too close: the animal hops out of her way and she only wobbles
