@@ -55,8 +55,8 @@
     data = data || S.data();
     const DECK = data.deck, L = data.length, M = data.marks;
 
-    /* ---------- the real city, for the take-off ---------- */
-    const city = DU.rideWorld.build(scene, DU.RIDE_DATA, Object.assign({}, opts, { place: 'school' })); // (it is the city of the school ride, whatever place asked for this world)
+    /* ---------- the real city, for the take-off (DU.rideWorld.home: shared with the land ways) ---------- */
+    const home = DU.rideWorld.home(scene, opts), city = home.city;
     const root = new T.Group();
     root.name = 'rideSky';
     scene.add(root);
@@ -158,18 +158,10 @@
     const layerOf = (s) => (s < PIERCE + 30 ? 'under' : 'above');
 
     /* ---------- light and fog: taken over from the city, so that they can change along the way ---------- */
-    const lights = [];
-    city.group.traverse((o) => { if (o.isLight) lights.push(o); });
-    let hemi = lights.find((o) => o.isHemisphereLight), sun = lights.find((o) => o.isDirectionalLight);
-    if (!hemi) hemi = new T.HemisphereLight('#ffffff', '#f6eee2', 0.78);
-    if (!sun) { sun = new T.DirectionalLight(K.PAL.sun, 0.36); sun.position.set(0.52, 0.74, 0.43).multiplyScalar(200); }
+    const hemi = home.hemi, sun = home.sun, cityLight = home.light;
     root.add(hemi, sun); if (sun.target) root.add(sun.target); // (a hidden group's lights go out: they live with us now)
-    const cityLight = { hemi: hemi.color.clone(), ground: hemi.groundColor.clone(), hemiK: hemi.intensity, sun: sun.color.clone(), sunK: sun.intensity, dir: sun.position.clone().normalize() };
     const sunDir = cityLight.dir.clone();
     const SUN_AZ = Math.atan2(cityLight.dir.x, cityLight.dir.z); // the sun keeps its place over the city, and sinks
-    const cityFog = scene.fog ? { color: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far } : { color: new T.Color(K.PAL.fog), near: 85, far: 430 };
-    if (!scene.fog) scene.fog = new T.Fog(cityFog.color.getHex(), cityFog.near, cityFog.far);
-    const cityBg = scene.background && scene.background.isColor ? scene.background.clone() : null;
     const WHITE = new T.Color('#f7fbff');
 
     /* ---------- the dome of the sky above the clouds ---------- */
@@ -457,7 +449,7 @@
         skyAt(sNow, now);
         const f = scene.fog;
         if (up) { f.color.setRGB(now.fog[0], now.fog[1], now.fog[2]); f.near = now.near; f.far = now.far; }
-        else { f.color.copy(cityFog.color); f.near = cityFog.near; f.far = cityFog.far; }
+        else home.setFog();
         if (white > 0) { f.color.lerp(WHITE, white); f.near += (1 - f.near) * white; f.far += (34 - f.far) * white; }
         if (scene.background && scene.background.isColor) scene.background.copy(f.color);
         // the light
@@ -466,10 +458,7 @@
           sun.color.setRGB(now.sun[0], now.sun[1], now.sun[2]); sun.intensity = now.sunK;
           const e = (Math.max(now.el, 9) * PI) / 180; // the light never comes from below the clouds
           sunDir.set(Math.sin(SUN_AZ) * Math.cos(e), Math.sin(e), Math.cos(SUN_AZ) * Math.cos(e));
-        } else {
-          hemi.color.copy(cityLight.hemi); hemi.groundColor.copy(cityLight.ground); hemi.intensity = cityLight.hemiK;
-          sun.color.copy(cityLight.sun); sun.intensity = cityLight.sunK; sunDir.copy(cityLight.dir);
-        }
+        } else home.setLight(sunDir);
         if (camera) {
           sun.position.copy(sunDir).multiplyScalar(200).add(camera.position); sun.target.position.copy(camera.position);
           skyGroup.position.copy(camera.position); veil.position.copy(camera.position);
@@ -513,10 +502,7 @@
         owned.geoms.forEach((x) => x.dispose());
         owned.texs.forEach((x) => x.dispose());
         owned.mats.forEach((x) => x.dispose());
-        city.group.visible = true;
-        scene.fog.color.copy(cityFog.color); scene.fog.near = cityFog.near; scene.fog.far = cityFog.far;
-        if (cityBg && scene.background && scene.background.isColor) scene.background.copy(cityBg);
-        city.dispose();
+        home.dispose(); // the city is shown again, with its own fog and sky colour, and freed
       },
     };
     info.buildMs = Math.round(performance.now() - t0);
