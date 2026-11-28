@@ -145,6 +145,23 @@ climbs, the steepest slope and the bends where she slows down.
 | `js/ride-land-models.js` | the stock models (`DU.rideLand.make(kind, opts)`), signs and the wooden gate, treasures that float and pop |
 | `js/ride-place-forest.js` | the forest (`DU.RIDE_PLACE.forest`): a pine path, a stream with a bridge and a boardwalk, a hill, a sunny clearing with a tree house; deer, squirrels, hedgehogs, rabbits, an owl, frogs, dragonflies, butterflies and fireflies (`DU.rideScene.forest.make(kind)`) |
 
+### Japan and China
+
+Two countries she flies to and rides through, made with the land kit (`js/ride-land*.js`). In Japan she rides an avenue
+of cherry trees in blossom, a tunnel of red gates up a hill, a bamboo grove, a red bridge over a pond of koi, and on
+under the snow-capped mountain to a garden of carp streamers; lucky cats beckon and deer bow when she rings. In China
+she rides along the top of the Great Wall through its watchtowers, down into a bamboo forest of pandas (a cub rolls
+across the path), and through a garden with a pagoda, a lotus pond and a moon gate to where a festival dragon dances
+and lanterns rise into the sky; the pandas wave when she rings.
+
+| File | What it holds |
+|---|---|
+| `js/ride-east.js` | the modelling tools the two places share (`DU.rideEast.tools()`): curved roofs with turned-up corners, soft tubes, friendly faces, cloth in the wind, treasures, the little airport she lands at |
+| `js/ride-place-japan-models.js` | `DU.rideScene.japan.make()`: red gates, bamboo, cherry trees, lanterns, cranes and dumplings to collect, petals, lucky cats, deer, koi, the tea house, the pagoda, the castle, the red bridge, carp streamers, pines, the airport |
+| `js/ride-place-japan.js` | `DU.RIDE_PLACE.japan` through `DU.rideLand.place`: the way, the world, the level, the bell, the arrival, the texts, the icon, the sound |
+| `js/ride-place-china-models.js` | `DU.rideScene.china.make()`: watchtowers, the wall along any line (`wallAlong`), mist, kites, red lanterns and steamed buns to collect, leaves, bamboo, pandas, the pagoda, the garden gate, the moon gate, the pavilion, the zigzag bridge, lotus, willows, the festival dragon and its dancers, the lanterns that rise, the airport |
+| `js/ride-place-china.js` | `DU.RIDE_PLACE.china` through `DU.rideLand.place`, the same parts |
+
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
 The font is Fredoka (SIL Open Font License), bundled in `fonts/` so the game loads nothing from other sites.
