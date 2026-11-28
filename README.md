@@ -53,7 +53,10 @@ r149 (MIT), bundled in `lib/`. All of it, and the files of the place she chose, 
 when a ride starts, so the dress-up game loads as fast as before.
 
 She sets her own speed (▲ and ▼ on the screen, or the arrow keys), from a slow roll up to about
-115 km/h; the bike slows by itself for sharp corners and red lights.
+115 km/h; the bike slows by itself for sharp corners and for a red light. She stops for a red light once
+in a ride, at the first big crossing; every later crossing is a green wave (her light is green, the cars on
+the avenue stand at their own red). A bump makes her wobble and costs part of her speed, and the bike picks
+up again by itself to the speed she chose.
 
 The tag on the bike in her room opens the **bike workshop**: frame shape, paint, wheels, basket,
 streamers, flag, the trail she leaves at speed, the sound of the bell and her helmet. She can keep

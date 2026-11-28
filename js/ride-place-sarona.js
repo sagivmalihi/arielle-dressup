@@ -422,9 +422,9 @@
       const dest = D.streets.length ? D.streets[D.streets.length - 1][0] : L - 120; // where the garden of Sarona begins
       const kindAt = (s) => { if (s < D.roadEnd) return 'street'; if (s >= dest - 6) return 'home'; api.P.at(s, t); return gardens.some((a) => inPoly(t.x, t.z, a.p)) ? 'garden' : 'path'; };
       const lists = {
-        street: ['line', 'zig', 'cones', 'jumpstars', 'puddle'].concat(shuffled(['bins', 'scooter', 'cat', 'barrier', 'ball', 'bigstar', 'heart', 'cones', 'gem'], rnd)), // first what teaches her the tricks
+        street: ['line', 'zig', 'cones', 'jumpstars', 'puddle'].concat(shuffled(['bins', 'steps', 'cat', 'barrier', 'ball', 'bigstar', 'heart', 'diamond', 'gem'], rnd)), // first what teaches her the tricks
         garden: shuffled(['pigeons', 'ball', 'cat', 'bigstar', 'zig'], rnd),
-        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'cones', 'bigstar'], rnd),
+        path: shuffled(['cyclist', 'jumpstars', 'scooter', 'gem', 'puddle', 'zig', 'sweep', 'bigstar'], rnd), // (star patterns where more cones and scooters used to be: she likes to ride fast)
         home: ['zig', 'heart', 'jumpstars', 'line'],
       };
       const used = { street: 0, garden: 0, path: 0, home: 0 };
