@@ -80,7 +80,7 @@
 
     return {
       seed: 380,
-      base: { y: -3, color: '#cdbb52' },
+      base: { y: -14, color: '#cdbb52' }, // (below the bottom of the river valley, so it never covers the land)
       land: { ground: ['#9fd27a', '#8cc76a'], verge: '#a6d884', earth: '#c9a77e' },
       stretches: [
         { id: 'fields', name: 'שדות החמניות', sky: { base: 'meadow', far: 430 }, road: 'asphalt',
