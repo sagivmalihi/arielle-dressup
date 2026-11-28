@@ -114,6 +114,19 @@ It is the place `dino` of "Adding a place": these files are fetched when she rid
 | `js/ride-sky-models.js` | `DU.rideSky.make()`: friendly dinosaurs (T-rex, long-neck, three-horn, stegosaurus, pterodactyl, babies), unicorns, eggs that hatch, sleepy clouds, rainbow rings, hearts, balloons |
 | `js/ride-place-dino.js` | `DU.RIDE_PLACE.dino`: what lies on the road stretch by stretch and what happens when she meets it, the texts, the icon, the arrival sound |
 
+### England and France
+
+Two countries she flies to, made with the land kit (`js/ride-land*.js`). Each starts at a little airport where she
+lands with her bike and has three stretches; the plan of each ride (the way, what stands where, who answers her bell,
+what lies on the road) is the spec in its place file.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-england-models.js` | `DU.rideScene.england.make(kind)`: terraced houses in brick and pastel (their fronts one texture drawn in code), phone boxes that ring, post boxes, lamps with flower baskets, the red bus and the black cab, umbrellas and cups of tea, guards who salute, sentry boxes, corgis, the flag, the bridge with two towers, boats, the big wheel, the clock tower that shows the time and chimes, the palace and its gates, deckchairs, a rainbow, the airport and her plane; `merged(list)` for rows |
+| `js/ride-place-england.js` | `DU.RIDE_PLACE.england`: a London street with buses and drizzle → over the river and through the towers of the bridge → the clock tower, the red avenue of the park with guards and corgis → the palace gates, which open when she arrives |
+| `js/ride-place-france-models.js` | `DU.rideScene.france.make(kind)`: Paris buildings with shops, iron balconies and grey roofs, café tables, plane trees, lamps, painters at their easels, a flock of pigeons that flies up, a poodle, croissants, baguettes and macarons, the stone bridge, book stalls, a boat, the great arch, the iron tower, the carousel, fountains, clipped trees, the airport |
+| `js/ride-place-france.js` | `DU.RIDE_PLACE.france`: the boulevard of cafés → along the river with its book stalls, over the stone bridge and through the arch → the gardens to the tower, which she rides under to the carousel |
+
 Map data © OpenStreetMap contributors, available under the Open Database License.
 
 The font is Fredoka (SIL Open Font License), bundled in `fonts/` so the game loads nothing from other sites.
