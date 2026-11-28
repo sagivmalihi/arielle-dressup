@@ -93,11 +93,13 @@
   /* a watchtower of the wall, to ride through: a square tower of grey stone with an arched way through it along z
      (opts.inner 9 m wide, 3.6 m straight up and 5.1 m under the top of the arch), battlements, a small hut on top
      with a curved roof and two pennants, red lanterns beside the arch on both faces. 13.6 m wide, 9 m deep, 11.7 m
-     high. pass(): the lanterns swing (she rode through) */
+     high; opts.foot: metres it goes on down below its floor (on top of a wall). pass(): the lanterns swing */
   MAKERS.watchtower = function (grp, u, o, rnd, seed) {
-    const w = o.inner || 9, Y1 = 3.6, RISE = 1.5, W = w + 4.6, D = 9, H = 7.6, F = 1.2, z0 = D / 2 - F;
-    grp.add(new T.Mesh(geo('tower' + w, () => {
+    const w = o.inner || 9, Y1 = 3.6, RISE = 1.5, W = w + 4.6, D = 9, H = 7.6, F = 1.2, z0 = D / 2 - F, foot = o.foot || 0;
+    grp.add(new T.Mesh(geo('tower' + w + '|' + foot, () => {
       const S = soup(), parts = [];
+      // opts.foot: on top of a wall it is wider than the wall, so it goes on down to the ground below
+      if (foot) parts.push(gbox(BRICK[1], 0, -foot / 2, 0, W - 0.1, foot, D - 0.1), gbox(BRICK_D, 0, -foot + 0.6, 0, W + 0.3, 1.2, D + 0.3));
       // the two faces with the arch, the two sides, the stone over the way, the floor on top
       [-1, 1].forEach((s) => parts.push(extrude(archShape(W, H, w, Y1, RISE, 12), F, BRICK[0], 0, 0, s * (D / 2 - F / 2))));
       [-1, 1].forEach((s) => parts.push(gbox(BRICK[1], s * (W / 2 - F / 2), H / 2, 0, F, H, D - 2 * F)));

@@ -64,8 +64,8 @@
         fall: { kind: 'petals', n: 170, colors: ['#ffc2dc', '#ffe0ee', '#ffffff', '#ffadcf'] },
         scatter: [
           { model: still('sakura'), every: 9, lat: 7.6, wobble: 1.2, s: ['sakura+30', 'gates-10'] },  // the avenue: a row on each side
-          { model: still('sakura', { lite: true }), n: 110, lat: [13, 60], scale: [0.9, 1.25] },         // and a wood of blossom behind it
-          { model: still('stonelantern'), every: 27, lat: 6.0, face: 'road', offset: 14, s: ['sakura+40', 'gates-6'] },
+          { model: still('sakura', { lite: true }), variants: 2, n: 110, lat: [13, 60], scale: [0.9, 1.25] },         // and a wood of blossom behind it
+          { model: still('stonelantern'), variants: 1, every: 27, lat: 6.0, face: 'road', offset: 14, s: ['sakura+40', 'gates-6'] },
           { model: 'flowers', opts: { cols: ['#ff9fcb', '#ffffff', '#ffd35a'] }, n: 70, lat: [5.4, 12], clear: 5.2 },
           { model: 'bush', opts: { cols: ['#8fd47a', '#a8de8a'] }, n: 24, lat: [9, 22] },
         ],
@@ -74,7 +74,7 @@
       { id: 'gates', name: 'השערים האדומים',
         path: [{ go: 24, mark: 'torii' }, { r: 75, turn: 40, rise: 6 }, { go: 70, rise: 7 }, { r: 80, turn: -45, rise: 3 },
           { go: 40, rise: -5, mark: 'bamboo' }, { r: 100, turn: 30, rise: -7 }, { go: 30, rise: -2, mark: 'pond' },
-          { go: 28, mark: 'bridge', road: { kind: 'bridge', col: '#d9ae82', col2: '#c99d6c', beam: '#e9483c', rail: '#f2583a', h: 0.8 } }, { go: 30, mark: 'deer' }, { r: 90, turn: -20 }],
+          { go: 28, mark: 'bridge', road: { kind: 'bridge', col: '#d9ae82', col2: '#c99d6c', beam: '#e9483c', h: 0.8, rails: false } }, { go: 30, mark: 'deer' }, { r: 90, turn: -20 }],
         land: { ground: ['#9fd47e', '#8cc66c'], roll: 2.5, slope: 0.12 },
         sky: { base: 'forest', fog: '#e2efd8', far: 240 },
         scatter: [
@@ -84,7 +84,7 @@
           { model: still('bamboo'), n: 240, lat: [6, 34], s: ['bamboo', 'pond'] },
           { model: still('bamboo', { lite: true }), n: 300, lat: [20, 75], s: ['torii', 'pond+10'] },
           { model: still('sakura'), n: 14, lat: [10, 30], s: ['deer', 'mountain'] },
-          { model: still('stonelantern'), every: 16, lat: 6.2, face: 'road', s: ['deer', 'mountain'] },
+          { model: still('stonelantern'), variants: 1, every: 16, lat: 6.2, face: 'road', s: ['deer', 'mountain'] },
         ],
         beats: ['tunnel', 'zig', 'cranes', 'line', 'dango', 'fawn', 'jumpstars', 'petals', 'line', 'heart'] },
       /* ---------------- 3. the mountain, and the garden at the end ---------------- */
@@ -99,7 +99,7 @@
           { model: still('pine'), n: 36, lat: [7, 45], scale: [0.9, 1.3] },
           { model: still('sakura'), n: 22, lat: [8, 40] },
           { model: still('sakura', { lite: true }), n: 60, lat: [30, 90] },
-          { model: still('stonelantern'), every: 18, lat: 6.0, face: 'road', s: ['garden', 'end-14'] },
+          { model: still('stonelantern'), variants: 1, every: 18, lat: 6.0, face: 'road', s: ['garden', 'end-14'] },
           { model: 'rock', opts: { cols: ['#cfc8ba', '#b9b2a4'] }, n: 26, lat: [6, 30] },
         ],
         beats: ['line', 'cranes', 'jumpstars', 'dango', 'zig', 'petals', 'line', 'bigstar'] },
@@ -139,20 +139,22 @@
       { make: make('deer', { seed: 2, antlers: true, size: 1.1 }), s: 'deer+4', lat: -16, hello: true },
     ],
 
-    /* the place's own: the koi (they swim at the level of the water, which the kit knows only once the ground is made),
-       the posts with bronze tops at the four corners of the red bridge, and the lucky cat that welcomes her at the end */
+    /* the place's own: the red bridge round the deck the kit lays over the pond (its rails, posts with bronze tops and
+       piles follow the heights of the way), the koi (only where there is water: not on its bank), and the lucky cat
+       that welcomes her at the end */
     build(kit) {
       R = { koi: [], endCat: null, arrived: false };
+      const b0 = kit.pos('bridge'), mid = kit.roadY(b0 + 14), ys = [];
+      for (let i = 0; i <= 14; i++) ys.push(kit.roadY(b0 + i * 2) - mid);
+      kit.thing({ model: J.make('bridge', { span: 28, w: 8.9, deck: false, ys }), s: b0 + 14, lat: 0, face: 'along', pad: 4 });
       const koi = (s, lat, seed, r) => {
         const q = kit.at(kit.pos(s), lat, 0), w = kit.waterAt(q.x, q.z);
-        if (!w || w.edge > -1.5) return; // (only where the water is: not on its bank)
-        const obj = kit.actor({ make: make('koi', { seed, r }), s, lat, y: w.level - kit.groundAt(q.x, q.z), face: 'along', range: 120 });
+        if (!w || w.edge > -1.5) return;
+        const obj = kit.actor({ make: make('koi', { seed, r }), s, lat, float: true, face: 'along', range: 120 });
         if (obj) R.koi.push(obj);
       };
       [[2, -9], [8, 10], [16, -15], [22, 13], [-6, 17], [12, -21]].forEach(([ds, lat], i) => koi('bridge+' + (14 + ds), lat, i, 1.5));
       [[0, -2], [3, 2]].forEach(([dl, ds], i) => koi('end-' + (28 + ds), -15 + dl, 6 + i, 1.2));
-      const post = J.still('giboshi');
-      [0, 28].forEach((ds) => [-1, 1].forEach((sd) => kit.stampAt(post, kit.pos('bridge') + ds, sd * (kit.HALF + 0.1), 0, 0, 1)));
       R.endCat = kit.actor({ make: make('luckycat', { seed: 1, size: 1.3 }), s: 'end-12', lat: 7.4, hello: true });
       return null;
     },
