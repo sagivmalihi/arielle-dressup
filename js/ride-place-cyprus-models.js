@@ -490,6 +490,8 @@
     });
     return parts;
   }
+  /* a gull with its wings out: one mesh that morphs from a glide to wings up and wings down */
+  const gullWings = () => morph('gullF', [() => gullFlying(0.1), () => gullFlying(1), () => gullFlying(-0.85)]);
   /* a sea gull. Flying (the default): wings 2 m across, it beats them and glides; with opts.radius it flies a circle of that
      radius round its origin, opts.y metres up (the group itself stays put). opts.mode 'stand': it stands on a post or on the sand. */
   MAKERS.gull = function (grp, u, o, rnd, seed) {
@@ -504,13 +506,32 @@
         gcyl('#ff9d4d', 0.04, 0.07, 0, 0.012, 0.012, 0.14, 4), gcyl('#ff9d4d', -0.04, 0.07, 0, 0.012, 0.012, 0.14, 4), gs('#ff9d4d', 0.04, 0.008, 0.03, 0.035, 0.008, 0.05, 5, 3), gs('#ff9d4d', -0.04, 0.008, 0.03, 0.035, 0.008, 0.05, 5, 3),
       ])), K.vmat());
       body.scale.setScalar(sc * 1.25); grp.add(body);
-      shadow(grp, 0.2 * sc, 0.28 * sc, 0.2);
-      u.r = 0.25 * sc; u.h = 0.58 * sc;
-      u.update = function (dt, t) { body.rotation.y = Math.sin(t * 0.7 + ph) * 0.5 * Math.max(0, Math.sin(t * 0.31 + ph)); body.scale.y = sc * 1.25 * (1 + Math.sin(t * 2 + ph) * 0.012); };
+      const sh = shadow(grp, 0.2 * sc, 0.28 * sc, 0.2), wings = gullWings();
+      wings.visible = false; wings.scale.setScalar(sc * 0.75); wings.position.y = 0.3 * sc; grp.add(wings);
+      u.r = 0.25 * sc; u.h = 0.58 * sc; u.gone = false; u.flying = false;
+      let ft = -1, dx = 0, dz = 1;
+      /* flee(dirX, dirZ): it takes off and flies up and away that way (world x / z), then userData.gone, like the game's
+         pigeons (an item of type 'pigeon' on the road). It moves its own group while it flies. */
+      u.flee = function (ax, az) {
+        if (ft >= 0 || u.gone) return;
+        if (ax === undefined || (!ax && !az)) { const a = Math.random() * TAU; ax = Math.sin(a); az = Math.cos(a); }
+        const l = Math.hypot(ax, az) || 1; dx = ax / l; dz = az / l;
+        ft = 0; u.flying = true; body.visible = false; sh.visible = false; wings.visible = true;
+        grp.rotation.y = Math.atan2(dx, dz);
+      };
+      u.update = function (dt, t) {
+        if (u.gone) return;
+        if (ft < 0) { body.rotation.y = Math.sin(t * 0.7 + ph) * 0.5 * Math.max(0, Math.sin(t * 0.31 + ph)); body.scale.y = sc * 1.25 * (1 + Math.sin(t * 2 + ph) * 0.012); return; }
+        ft += dt;
+        const sp = 2.4 + ft * 6, f = Math.sin(ft * 26), inf = wings.morphTargetInfluences;
+        grp.position.x += dx * sp * dt; grp.position.z += dz * sp * dt; grp.position.y += (2.2 + ft * 2.6) * dt;
+        inf[0] = Math.max(0, f); inf[1] = Math.max(0, -f); wings.rotation.x = -0.35;
+        if (ft > 2.2) { u.gone = true; grp.visible = false; }
+      };
       return;
     }
     const fly = new T.Group(), y0 = o.y === undefined ? 6 : o.y, R = o.radius || 0, dir = seed % 2 ? 1 : -1;
-    const m = morph('gullF', [() => gullFlying(0.1), () => gullFlying(1), () => gullFlying(-0.85)]);
+    const m = gullWings();
     fly.add(m); fly.scale.setScalar(sc); grp.add(fly);
     u.r = sc; u.h = y0 + 0.4 * sc; u.fly = fly;
     let wp = ph;
@@ -1223,7 +1244,8 @@
      cat                 mode('sun' | 'loaf' | 'sit' | 'walk') + userData.speed (the game moves a crossing cat),
                          meow(secs), turn(rad), bump(); opts.variant, opts.mode
      flamingo            lift(secs) → userData.lifted; opts.pose 'tall', opts.oneLeg, opts.shadow false (in the water)
-     gull                flies a circle: opts.y, opts.radius (the group stays put); opts.mode 'stand' (on a post, on the sand)
+     gull                flies a circle: opts.y, opts.radius (the group stays put); opts.mode 'stand' (on a post, on the sand,
+                         on the road): flee(dirX, dirZ) → userData.gone, as the game's pigeons (type 'pigeon')
      turtle              walk(dt, speed) (about 0.4 m/s); opts.babies 0…5 (in a row behind her); userData.len
      donkey              look(x, y, z), bray(secs); opts.load false (no baskets)
      palm · oleander · citrus (opts.fruit 'lemon' | 'orange', opts.pot) · olive · cypress     still; userData.crown

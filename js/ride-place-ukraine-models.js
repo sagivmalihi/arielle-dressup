@@ -149,6 +149,17 @@
     parts.forEach((g) => g.applyMatrix4(M4));
     return parts;
   }
+  /* a crown of leaves (painted parts) → where(c, a, e, out): the point where a ray from c leaves it (a = round the trunk,
+     e = down from the top), pushed `out` further. Fruit hang and flowers open there, so none is hidden in the leaves. */
+  function surface(leaves) {
+    const m = new T.Mesh(K.merge(leaves), new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster(), o = new T.Vector3(), d = new T.Vector3();
+    return function (c, a, e, out = 0) {
+      d.set(Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a));
+      ray.set(o.set(c[0], c[1], c[2]), d);
+      const hits = ray.intersectObject(m, false), t = (hits.length ? hits[hits.length - 1].distance : 0) + out;
+      return [c[0] + d.x * t, c[1] + d.y * t, c[2] + d.z * t];
+    };
+  }
   /* in a pose where a part is not there (closed eyes while the eyes are open…): it is folded away into a point inside the body */
   const tuck = (parts, x, y, z) => { parts.forEach((g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, x + (p.getX(i) - x) * 0.02, y + (p.getY(i) - y) * 0.02, z + (p.getZ(i) - z) * 0.02); }); return parts; };
   /* a big friendly eye looking along +Z (turned by yaw to the side): the white (or a coloured iris), a large dark pupil, a sparkle */
@@ -341,7 +352,8 @@
   LITE.cornflower = function () { // 14 triangles: a blue cornflower, 0.55 m
     return xf([star(['#5a8dff', '#7fa8ff'], 0, 0, 0, 0.13, 0.06, 6)], 0, 0.55, 0.02, -0.5).concat([flat('#6dbb63', [-0.012, 0, 0], [0.012, 0, 0], [0, 0.55, 0]), flat('#6dbb63', [0, 0.18, 0], [-0.12, 0.3, 0.03], [-0.02, 0.3, 0])]);
   };
-  /* the wind in a field: every flower leans a little, each in its own time (the lean grows with the height) */
+  /* the wind in a field: every flower leans a little, each in its own time (the lean grows with the height).
+     A field glows a little by itself, so flowers that turn their faces away from the sun still look sunny. */
   const wind = { value: 0 };
   function liteMat() {
     if (MAT.lite) return MAT.lite;
@@ -350,7 +362,9 @@
       sh.uniforms.uWind = wind;
       sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float uWind;\nvoid main() {')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  transformed.x += sin(uWind * 1.7 + instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23) * 0.035 * position.y * position.y;\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.28;');
     };
+    m.customProgramCacheKey = () => 'ukraineLite';
     return m;
   }
   U.lite = function (kind) {
@@ -491,10 +505,13 @@
       const parts = [sweep([[0, 0, 0], [lean, 0.9, 0.03], [-lean * 0.5, 1.7, 0], [0, 2.4, 0]], [0.2, 0.15, 0.12, 0.1], BARK, 6, 2),
         tube(BARK, [0, 1.6, 0], [0.95, 2.6, 0.25], 0.09, 0.05, 5), tube(BARK, [0, 1.7, 0], [-0.85, 2.7, -0.3], 0.09, 0.05, 5)];
       const blobs = [[0, 3.35, 0, 1.5, 1.2, 1.5, 1], [1.05, 2.95, 0.4, 0.95, 0.8, 0.95, 0], [-1.05, 3.0, -0.3, 1.0, 0.85, 1.0, 0], [0.1, 2.9, -1.0, 0.9, 0.75, 0.9, 0], [-0.2, 2.85, 1.0, 0.9, 0.72, 0.9, 0]];
-      blobs.forEach((b, i) => parts.push(gi(LEAF[(i + v) % 4], b[0], b[1], b[2], b[3], b[4], b[5], b[6], i)));
-      for (let i = 0; i < 24; i++) { // cherries in pairs, hanging all round the crown
-        const b = blobs[i % blobs.length], a = q() * TAU, e = 0.9 + q() * 1.5, r = 1.0, x = b[0] + Math.sin(e) * Math.cos(a) * b[3] * r, y = b[1] + Math.cos(e) * b[4] * r - 0.05, z = b[2] + Math.sin(e) * Math.sin(a) * b[5] * r;
-        parts.push(go(CHERRY, x, y, z, 0.085), go(CHERRY_D, x + 0.11, y - 0.07, z + 0.05, 0.08));
+      const leaves = blobs.map((b, i) => gi(LEAF[(i + v) % 4], b[0], b[1], b[2], b[3], b[4], b[5], b[6], i));
+      parts.push(...leaves);
+      // cherries in pairs on the outside of the crown, all round it and more on its lower half, so many show from the road
+      const where = surface(leaves);
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * TAU * 3 + q() * 0.6, e = 0.7 + q() * 1.5, p = where([0, 3.05, 0], a, e, 0.06);
+        parts.push(gs(CHERRY, p[0], p[1], p[2], 0.1, 0.1, 0.1, 5, 4), gs(CHERRY_D, p[0] + 0.13, p[1] - 0.06, p[2] + 0.05, 0.095, 0.095, 0.095, 5, 4), tube('#5a8a3a', [p[0] + 0.06, p[1] + 0.16, p[2] + 0.02], [p[0], p[1] + 0.06, p[2]], 0.012, 0.012, 3));
       }
       return parts;
     });
@@ -887,7 +904,8 @@
       }
       if (hold) { // the round bread on an embroidered cloth, held out in both hands
         const by = leg + tor * 0.55, bz = tr + 0.3;
-        parts.push(gb(WHITE, 0, by, bz, 0.5, 0.02, 0.3), gb(WHITE, -0.27, by - 0.12, bz, 0.03, 0.26, 0.3, 0, 0, 0.12), gb(WHITE, 0.27, by - 0.12, bz, 0.03, 0.26, 0.3, 0, 0, -0.12), gb(EMB, -0.29, by - 0.2, bz, 0.035, 0.05, 0.3, 0, 0, 0.12), gb(EMB, 0.29, by - 0.2, bz, 0.035, 0.05, 0.3, 0, 0, -0.12));
+        parts.push(gb(WHITE, 0, by, bz, 0.46, 0.02, 0.3)); // the towel over her hands, its embroidered ends hanging down
+        [-1, 1].forEach((s) => parts.push(gb(WHITE, s * 0.235, by - 0.17, bz, 0.014, 0.34, 0.28), gb(EMB, s * 0.237, by - 0.25, bz, 0.016, 0.045, 0.28), gb(EMB_D, s * 0.237, by - 0.29, bz, 0.016, 0.018, 0.28), gb(EMB, s * 0.237, by - 0.32, bz, 0.016, 0.03, 0.28)));
         parts.push(...xf(breadParts(), 0, by + 0.01, bz, 0, 0, 0, 0.42));
       }
       return parts;
@@ -1037,14 +1055,14 @@
      opts.height (4.6). opts.text / opts.backText: banners hang under it, as on the game's balloon arch (the words read
      from +Z: turn the group so +Z looks at the arriving rider). userData.inner / .clear as on that arch */
   MAKERS.flowerarch = function (grp, u, o, rnd, seed) {
-    const Wd = Math.max(8, o.width || 9.6), H = o.height || 4.6, A = Wd / 2 + 0.5, B = H + 0.55, N = 22;
+    const Wd = Math.max(8, o.width || 9.6), H = o.height || 4.6, A = Wd / 2 + 0.6, B = H + 0.6, N = 26;
     solid(grp, 'farch' + Wd + '_' + H, () => {
       const q = K.rng(909), parts = [];
       for (let i = 0; i <= N; i++) {
         const a = (i / N) * PI, cx = -Math.cos(a) * A, cy = Math.sin(a) * B + 0.3, nx = -Math.cos(a), ny = Math.sin(a);
-        parts.push(gi(LEAF[i % 4], cx, cy, 0, 0.42, 0.42, 0.42, 0, i)); // the green it is tied of
-        for (let j = 0; j < 3; j++) {
-          const ang = (j / 3) * TAU + i * 0.9, off = 0.36, s = 0.2 + q() * 0.07, col = FLOWERS[(i * 2 + j * 3) % FLOWERS.length];
+        parts.push(gi(LEAF[i % 4], cx, cy, 0, 0.56, 0.5, 0.56, 0, i)); // the green it is tied of
+        for (let j = 0; j < 4; j++) {
+          const ang = (j / 4) * TAU + i * 0.9, off = 0.48, s = 0.24 + q() * 0.08, col = FLOWERS[(i * 2 + j * 3) % FLOWERS.length];
           const x = cx + nx * Math.cos(ang) * off, y = cy + ny * Math.cos(ang) * off, z = Math.sin(ang) * off;
           parts.push(gi(col, x, y, z, s, s, s, 0, i + j), go(col === '#ffd54d' ? '#ff9d4d' : '#ffe680', x + nx * Math.cos(ang) * s * 0.75, y + ny * Math.cos(ang) * s * 0.75, z + Math.sin(ang) * s * 0.75, s * 0.42));
         }
