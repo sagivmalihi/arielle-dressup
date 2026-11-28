@@ -256,9 +256,9 @@
       if (u.gone) return;
       if (ct < 0) { mesh.rotation.y = t * 2 + ph; inner.position.y = y0 + Math.sin(t * 2.6 + ph) * 0.07; return; }
       ct += dt;
-      const k = Math.min(1, ct / 0.4), e = 1 - (1 - k) * (1 - k);
-      mesh.rotation.y += dt * 22; inner.scale.setScalar(1 + 0.9 * e); inner.position.y = y0 + 0.8 * e;
-      mesh.material.opacity = 1 - k * k; sh.material.opacity = 0.2 * (1 - k);
+      const k = Math.min(1, ct / 0.32), e = 1 - (1 - k) * (1 - k);
+      mesh.rotation.y += dt * 22; inner.scale.setScalar(1 + 0.35 * e - 0.6 * k * k); inner.position.y = y0 + 0.6 * e; // a little hop up, and gone
+      mesh.material.opacity = 1 - k; sh.material.opacity = 0.2 * (1 - k);
       if (k >= 1) { u.gone = true; g.visible = false; mesh.material.dispose(); }
     };
     return g;

@@ -357,6 +357,50 @@
       s += pa(DU.starD(160, 280, 6), '#ffd54d') + pa(DU.sparkleD(300, 244, 5), '#fff') + pa(DU.sparkleD(118, 110, 4), '#fff');
       return s;
     },
+
+    /* the forest: tall pines, a dirt path winding to a sunny clearing with a tree house, a deer, mushrooms, a squirrel */
+    forest(u) {
+      let s = `<defs>${lg(u + 's', [[0, '#8fd3ff'], [1, '#eaf8ff']])}${lg(u + 'l', [[0, '#fff6c4', 0.7], [1, '#fff6c4', 0]])}</defs>` + re(0, 0, 400, 300, `url(#${u}s)`);
+      s += ci(332, 46, 36, '#fff6c4', 'fill-opacity=".55"') + ci(332, 46, 21, '#fff3a8') + cloud(96, 50, 16, '#fff', 0.9) + cloud(214, 30, 12, '#fff', 0.8);
+      const pine = (x, y, k, c, c2) => re(x - 3 * k, y - 16 * k, 6 * k, 18 * k, '#9a6e52', `rx="${n(1.5 * k)}"`) + pa(`M${n(x)} ${n(y - 78 * k)}L${n(x - 15 * k)} ${n(y - 46 * k)}H${n(x + 15 * k)}Z`, c2) + pa(`M${n(x)} ${n(y - 62 * k)}L${n(x - 21 * k)} ${n(y - 28 * k)}H${n(x + 21 * k)}Z`, c) + pa(`M${n(x)} ${n(y - 46 * k)}L${n(x - 26 * k)} ${n(y - 12 * k)}H${n(x + 26 * k)}Z`, c2);
+      // far hills and a row of pines along them
+      s += pa('M0 168Q70 140 150 156T300 148T400 152V300H0Z', '#bfe8ae');
+      [[18, 172, 0.55], [52, 166, 0.62], [154, 162, 0.5], [184, 160, 0.58], [316, 158, 0.52], [350, 162, 0.6], [384, 166, 0.55]].forEach(([x, y, k]) => (s += pine(x, y, k, '#8fcf9c', '#a6dcb0')));
+      s += pa('M0 186Q120 168 220 178T400 172V300H0Z', '#a2df8c');
+      // the light falling between the trees
+      s += pa('M286 0L318 0L262 190L238 190Z', `url(#${u}l)`) + pa('M112 0L132 0L118 200L98 200Z', `url(#${u}l)`);
+      // the tree house in the clearing
+      s += re(226, 112, 16, 82, '#8f6a4e', 'rx="4"') + ci(234, 76, 40, '#63b96b') + ci(204, 92, 26, '#5cb86b') + ci(266, 90, 27, '#7ccb6a') + ci(236, 52, 26, '#7ccb6a') + ci(222, 70, 12, '#8fd99a', 'fill-opacity=".8"');
+      s += re(196, 130, 78, 7, '#b98d66', 'rx="2"') + re(200, 137, 4, 52, '#8f6a48') + re(266, 137, 4, 52, '#8f6a48');
+      s += re(212, 104, 40, 27, '#f2cf9a', 'rx="2"') + pa('M206 106L232 88L258 106Z', '#ef7a6a') + ci(244, 117, 5, '#8fd3ff', 'stroke="#fff" stroke-width="1.6"') + re(218, 112, 10, 18, '#c98f5e', 'rx="2"');
+      s += ln('M198 130V121M210 130V121M262 130V121M274 130V121M196 122H210M262 122H276', '#b98d66', 2);
+      s += ln('M271 137L279 190M281 137L289 190', '#b98d66', 2.2) + ln('M273 148H282M275 159H284M277 170H286M279 181H288', '#8f6a48', 1.8);
+      const BUNT = ['#ff8fc0', '#ffd54d', '#7de3e0', '#b99cff', '#ff9d4d'];
+      for (let i = 0; i < 7; i++) { const t = (i + 0.5) / 7, x = 202 + t * 66, y = 99 + Math.sin(t * Math.PI) * 6; s += pa(`M${n(x - 3.5)} ${n(y)}h7l-3.500 7Z`, BUNT[i % 5]); }
+      // the path, winding from us to the clearing
+      s += pa('M150 300C160 262 236 250 216 224C204 208 232 196 244 192H262C258 204 238 214 252 230C276 258 238 276 250 300Z', '#f4d6a4');
+      s += ln('M178 300C188 266 240 252 228 226M222 300C230 270 256 256 246 232', '#e6c08a', 3, 'stroke-opacity=".8"');
+      // big pines framing the picture
+      s += pine(30, 268, 1.55, '#3f9460', '#4aa56a') + pine(92, 250, 1.15, '#46a45e', '#5ab576') + pine(372, 266, 1.5, '#3f9460', '#4aa56a') + pine(318, 238, 0.95, '#4aa56a', '#5cb86b');
+      // a deer by the path, looking at us
+      let d = el(126, 218, 20, 11, '#c98a55') + el(126, 221, 13, 6, '#f7e4cc');
+      d += re(111, 222, 4, 20, '#c98a55', 'rx="2"') + re(119, 224, 4, 18, '#b97c4a', 'rx="2"') + re(133, 224, 4, 18, '#b97c4a', 'rx="2"') + re(140, 222, 4, 20, '#c98a55', 'rx="2"');
+      d += pa('M133 214Q138 205 139 198L148 200Q147 209 142 218Z', '#c98a55') + ci(119, 213, 1.6, '#fff8ee') + ci(127, 210, 1.6, '#fff8ee') + ci(134, 213, 1.4, '#fff8ee');
+      let hd = el(146, 180, 11, 9.5, '#c98a55') + el(147, 185.5, 6, 4.8, '#f7e4cc') + ci(147, 182.5, 1.9, '#3b3560');
+      hd += el(136, 172, 5.5, 2.8, '#c98a55', 'transform="rotate(-30 136 172)"') + el(156, 172, 5.5, 2.8, '#c98a55', 'transform="rotate(30 156 172)"') + ci(141.5, 178, 2.2, '#3b3560') + ci(151.5, 178, 2.2, '#3b3560') + ci(142.2, 177.2, 0.8, '#fff') + ci(152.2, 177.2, 0.8, '#fff');
+      hd += ci(139.5, 183.5, 1.7, '#ffb1c9', 'fill-opacity=".8"') + ci(154, 183.5, 1.7, '#ffb1c9', 'fill-opacity=".8"');
+      d += `<g transform="translate(-2 11)">${hd}</g>`; // (a short neck: a deer, not a giraffe)
+      s += d;
+      // mushrooms, a squirrel on a stump, flowers, butterflies
+      const mush = (x, y, k, c) => re(x - 2.5 * k, y - 8 * k, 5 * k, 8 * k, '#fff6e6', `rx="${n(2 * k)}"`) + pa(`M${n(x - 9 * k)} ${n(y - 7 * k)}A${n(9 * k)} ${n(7 * k)} 0 0 1 ${n(x + 9 * k)} ${n(y - 7 * k)}Z`, c) + ci(x - 3.5 * k, y - 10 * k, 1.4 * k, '#fff') + ci(x + 3 * k, y - 11.5 * k, 1.2 * k, '#fff');
+      s += mush(72, 276, 1.6, '#ff6f6f') + mush(92, 282, 1.1, '#ff6f6f') + mush(330, 284, 1.3, '#ffab5e');
+      s += re(286, 246, 30, 16, '#9a7152', 'rx="3"') + el(301, 246, 15, 4, '#e8c9a0');
+      s += el(298, 236, 6, 8, '#e07b45') + ci(301, 227, 5, '#e07b45') + pa('M293 240Q282 236 286 222Q290 214 296 222Q290 230 296 236Z', '#ef9a62') + ci(302.5, 226, 1.1, '#3b3560') + el(305, 233, 2.4, 2.8, '#c98a4e');
+      [[40, 236, '#fff'], [176, 236, '#ffe08a'], [270, 214, '#ff9fc4'], [356, 214, '#fff'], [118, 262, '#ff9fc4'], [262, 268, '#ffe08a']].forEach(([x, y, c]) => (s += ci(x, y, 4, c) + ci(x, y, 1.6, c === '#ffe08a' ? '#ff9f5c' : '#ffd24d')));
+      const fly = (x, y, c) => el(x - 4, y, 4.5, 3.5, c, `transform="rotate(-20 ${x - 4} ${y})"`) + el(x + 4, y, 4.5, 3.5, c, `transform="rotate(20 ${x + 4} ${y})"`) + re(x - 0.8, y - 3, 1.6, 6, '#3b3560', 'rx="0.8"');
+      s += fly(176, 150, '#ff9fcb') + fly(292, 166, '#ffe066') + fly(64, 196, '#b79cff');
+      return s;
+    },
   };
   /* the picture fills its card and is cropped to its shape ('slice'), so what matters is drawn in the middle */
   PL.card = function (id, cls) {

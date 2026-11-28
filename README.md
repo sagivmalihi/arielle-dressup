@@ -80,7 +80,7 @@ up to five bikes. Some parts cost stars; she can try them on the bike before buy
 The whole contract is written at the top of `js/places.js`. In short:
 
 1. Add an entry to `DU.places.LIST` in `js/places.js`: `id`, Hebrew `name`, `price` in stars, `kind`
-   (`'city'` or `'sky'`), `files` (what is fetched for this place when she rides there), and
+   (`'city'`, `'sky'` or `'land'`: see "Adding a place on a generated route"), `files` (what is fetched for this place when she rides there), and
    `ready: true` once those files exist (until then the picker shows "בקרוב"). Draw its postcard in
    `CARDS` in the same file (an SVG of 400×300; the middle is what every screen shows).
 2. A place on real streets bakes its data like `js/ride-data.js` and registers it as
@@ -113,6 +113,37 @@ It is the place `dino` of "Adding a place": these files are fetched when she rid
 | `js/ride-sky-city.js` | Dinosaur City: the gate, the square, the egg houses, the towers, the palace, the welcome |
 | `js/ride-sky-models.js` | `DU.rideSky.make()`: friendly dinosaurs (T-rex, long-neck, three-horn, stegosaurus, pterodactyl, babies), unicorns, eggs that hatch, sleepy clouds, rainbow rings, hearts, balloons |
 | `js/ride-place-dino.js` | `DU.RIDE_PLACE.dino`: what lies on the road stretch by stretch and what happens when she meets it, the texts, the icon, the arrival sound |
+
+### Adding a place on a generated route
+
+The forest, the airport and the countries are not on real streets: their way is drawn in code and lies on the
+ground, and one spec object describes the whole place. The land kit makes the route, the 3D world, the level and the
+per-frame part out of it (`kind: 'land'` in the catalogue). The full API, with every option, is at the top of
+`js/ride-land.js`; `js/ride-place-forest.js` is a worked example.
+
+1. Add the catalogue entry, with these files (yours last):
+   `['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-<id>.js']`.
+2. In your file, call `DU.rideLand.place('<id>', spec)`. The spec has stretches, each with its name (a plate as she
+   enters), its path (straights, bends by radius and angle, climbs and dips), its road surface, its land beside the road,
+   its sky, what is scattered on it, what stands and lives there, what falls, and the bits of the level (`beats`).
+   Water (streams, ponds, a sea), far backdrops, landmarks, gates to ride through, actors that answer her bell, the
+   place's own treasures and obstacles, texts, icon and arrival sound go in the same object.
+3. `home: 100` starts the ride on her own street, with the real city round it; the city is cut at a line across the
+   street, and switched off once it is behind her. Leave it out for a country she lands in.
+4. Models are any Object3D or a function that makes one, or a stock model by name (trees, bushes, flowers, grass,
+   rocks, fences, houses, lamps, benches, signs, a wooden gate). Draw a place's own models in code like the rest.
+
+Keep the first 60 m after home straight and level and the last 40 m level. Everything the kit builds is merged or
+instanced per 120 m of the way and left out beyond the fog. Small scatter is merged into the meshes of the way, big
+fields are instanced. So a place costs about as much to draw as the ride to school. `DU.rideLand.stats(data)` gives the
+climbs, the steepest slope and the bends where she slows down.
+
+| File | What it holds |
+|---|---|
+| `js/ride-land.js` | `DU.rideLand`: the route from a spec (`route`, `pos`, `stats`), the level (`level`, `fill`, the helper a bit of the level gets), the per-frame part (gates, the bell, animals that cross), `place(id, spec)` |
+| `js/ride-land-world.js` | `DU.rideLand.build()`: the ground that follows the road, the road surfaces (asphalt with a bike lane, dirt, boardwalk, cobbles, a wall top, a bridge), water, sky, fog and light per stretch (`DU.rideLand.SKY`), backdrops, scatter, landmarks, actors, falling petals, leaves and fireflies; the start on her street (`DU.rideWorld.home` in `ride-world.js`) |
+| `js/ride-land-models.js` | the stock models (`DU.rideLand.make(kind, opts)`), signs and the wooden gate, treasures that float and pop |
+| `js/ride-place-forest.js` | the forest (`DU.RIDE_PLACE.forest`): a pine path, a stream with a bridge and a boardwalk, a hill, a sunny clearing with a tree house; deer, squirrels, hedgehogs, rabbits, an owl, frogs, dragonflies, butterflies and fireflies (`DU.rideScene.forest.make(kind)`) |
 
 ### The airport and Romania
 

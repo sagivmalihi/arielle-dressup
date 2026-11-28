@@ -9,7 +9,9 @@
      הגבעה          a climb through birches and a fast downhill with long curves; butterflies, rabbits
      הקרחת          a sunny clearing: a tree house, a picnic, and the animals of the forest waiting for her
    Treasures instead of traffic: acorns (1 star), berries (5), mushrooms (5); logs and puddles to hop over.
-   The animals here are all round, soft-coloured and smiling, like the dinosaurs of Dinosaur City. */
+   The animals here are all round, soft-coloured and smiling, like the dinosaurs of Dinosaur City.
+   Its models: DU.rideScene.forest.make(kind, opts): deer { fawn, alert } · squirrel · hedgehog · rabbit { col } · owl ·
+   frog { pad } · butterflies { n, cols } · dragonfly { col } · treeHouse · picnic · stump. */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -427,7 +429,7 @@
       { make: () => deer({ seed: 4 }), s: 'stream+22', lat: 10, face: 'back', turn: 60 },
       { make: () => deer({ seed: 5 }), s: 'hill+60', lat: -12, face: 'along', turn: 30 },
       { make: () => deer({ seed: 6 }), s: 'down+40', lat: 13, face: 'road', turn: -50 },
-      { make: () => dragonfly({ seed: 1 }), s: 'stones+4', lat: -15, y: 0, range: 90, look: false },
+      { make: () => dragonfly({ seed: 1 }), s: 'bridge-24', lat: -9, y: 0, range: 90, look: false },
       { make: () => dragonfly({ seed: 2, col: '#7f8cff' }), s: 'bridge+22', lat: 7, y: 0, range: 90 },
       { make: () => dragonfly({ seed: 3, col: '#ff7fb0' }), s: 'boards+30', lat: 9.5, y: 0, range: 90 },
       { make: () => butterflies({ seed: 1 }), s: 'climb+30', lat: 7.5, range: 100 },
@@ -437,14 +439,15 @@
       { make: () => butterflies({ seed: 5 }), s: 'end-16', lat: 9, range: 100 },
       { make: () => rabbit({ seed: 1 }), s: 'top+30', lat: 8.5, face: 'road' },
       { make: () => rabbit({ seed: 2, col: '#d8cdc4' }), s: 'top+33', lat: 10, face: 'road', turn: 30 },
-      // the animals waiting in the clearing (they hop with her friends when she arrives;
-      // on her right they are in the last picture too, beside her friends: the end card covers the other side)
-      { make: () => deer({ seed: 7, alert: true }), s: 'end-7', lat: 6.4, face: 'back', turn: 35, cheer: true },
-      { make: () => deer({ seed: 8, fawn: true, alert: true }), s: 'end-3', lat: 5.3, face: 'back', turn: 50, cheer: true },
-      { make: () => rabbit({ seed: 3 }), s: 'end+0.5', lat: 4.6, face: 'back', turn: 30, cheer: true },
-      { make: () => rabbit({ seed: 4, col: '#d8cdc4' }), s: 'end-2', lat: -4.8, face: 'back', turn: -30, cheer: true },
-      { make: () => hedgehog({ seed: 5 }), s: 'end+1.5', lat: 3.8, face: 'back', turn: 20, cheer: true },
-      { make: () => deer({ seed: 9, alert: true }), s: 'end-12', lat: -7.5, face: 'road', turn: 30, cheer: true },
+      // the animals waiting in the clearing: they hop with her friends when she arrives. They stand at the edges of the
+      // road, out of her way, close enough to be in the last picture (the camera looks back from beyond the end, and
+      // only what is near the middle of its view shows)
+      { make: () => deer({ seed: 7, alert: true }), s: 'end-12', lat: -3.5, face: 'back', turn: -20, cheer: true },
+      { make: () => deer({ seed: 8, fawn: true, alert: true }), s: 'end-6', lat: -3.6, face: 'back', turn: -30, cheer: true },
+      { make: () => rabbit({ seed: 3 }), s: 'end-5', lat: 3.4, face: 'back', turn: 30, cheer: true },
+      { make: () => rabbit({ seed: 4, col: '#d8cdc4' }), s: 'end-13', lat: 3.5, face: 'back', turn: 20, cheer: true },
+      { make: () => hedgehog({ seed: 5 }), s: 'end-6.5', lat: -4.6, face: 'back', turn: -25, cheer: true },
+      { make: () => deer({ seed: 9, alert: true }), s: 'end-15', lat: 4.2, face: 'back', turn: 25, cheer: true },
       { make: () => squirrel({ seed: 6 }), s: 'end-28', lat: -9.2, y: 0.02, face: 'road', cheer: true },
       { make: () => owl({}), s: 'end-24', lat: 12.6, y: 3.45, face: 'road', range: 140 },
     ],
@@ -467,16 +470,18 @@
       const { T: T3, K: K3 } = kit, r = kit.rnd;
       ready();
       // stepping stones across the stream, and frogs on them and on lily pads
-      const stones = kit.pos('stones') + 4;
-      [-12.2, -13.7, -15.2, -16.7, -18.2].forEach((lat, i) => {
+      // (where the stream runs close beside the path, just before the bridge, so she sees them)
+      const stones = kit.pos('bridge') - 20;
+      const stone = P.ico('#c9c4bb', 0, 0, 0, 1, 1, 1, 0);
+      [-6.4, -7.9, -9.4, -10.9, -12.4].forEach((lat, i) => {
         const q = kit.at(stones + (i % 2 ? 0.5 : -0.4), lat), w = kit.waterAt(q.x, q.z), y = w ? w.level : kit.groundAt(q.x, q.z);
-        kit.stamp(P.ico('#c9c4bb', 0, 0, 0, 1, 1, 1, 0), q.x, y - 0.05, q.z, r() * 6, 0.55 + r() * 0.15, 0.22, 0.48, stones);
+        kit.stamp(stone, q.x, y - 0.05, q.z, r() * 6, 0.55 + r() * 0.15, 0.22, 0.48, stones);
       });
-      const onWater = (s, lat, make, ry) => { const q = kit.at(s, lat), w = kit.waterAt(q.x, q.z), o = make(); kit.actor({ make: () => o, s, lat, range: 90, face: 'road' }); o.position.y = (w ? w.level : kit.groundAt(q.x, q.z)) + 0.02; o.rotation.y += ry || 0; return o; };
-      onWater(stones + 0.5, -13.7, () => frog({ seed: 1, pad: false }), 0.3);
-      onWater(stones - 0.4, -16.7, () => frog({ seed: 2, pad: false }), -0.4);
-      onWater(kit.pos('bridge') + 30, 9.5, () => frog({ seed: 3 }), 0.2);
-      onWater(kit.pos('boards') + 46, 10.4, () => frog({ seed: 4 }), -0.6);
+      const frogAt = (s, lat, o, turn, y) => kit.actor({ make: () => frog(o), s, lat, float: true, y: y || 0.02, range: 90, turn });
+      frogAt(stones + 0.5, -7.9, { seed: 1, pad: false }, 20, 0.16); // (on the stones)
+      frogAt(stones - 0.4, -10.9, { seed: 2, pad: false }, -25, 0.16);
+      frogAt(kit.pos('bridge') + 30, 9.5, { seed: 3 }, 10);
+      frogAt(kit.pos('boards') + 46, 10.4, { seed: 4 }, -35);
       // lily pads along the slow water by the boardwalk
       for (let i = 0; i < 14; i++) {
         const s = kit.pos('boards') + 4 + r() * 60, lat = 9.6 + (r() - 0.5) * 3.2, q = kit.at(s, lat), w = kit.waterAt(q.x, q.z);
