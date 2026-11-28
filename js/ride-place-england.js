@@ -50,8 +50,8 @@
           { model: 'broadleaf', opts: { h: 9, trunk: '#b8a890' }, every: 52, lat: -8.4, s: ['gate+36', 'bridge'], offset: 20 },
         ],
         things: [
-          { model: () => E.make('airport', { text: 'ברוכה הבאה ללונדון!' }), s: 'start+18', lat: -26, face: 'road' },
-          { model: () => E.make('plane'), s: 'start-10', lat: -52, turn: 125 },
+          { model: () => E.make('airport', { text: 'ברוכה הבאה ללונדון!' }), s: 'start-38', lat: -17.5, face: 'road' },  // she rides out of the little airport
+          { model: () => E.make('plane'), s: 'start-62', lat: 34, turn: 200 },
         ],
         actors: [ // red phone boxes: they ring when she rings
           { make: () => E.make('phonebox'), s: 'gate+40', lat: -7.4 }, { make: () => E.make('phonebox'), s: 'shops+30', lat: -7.4 },
@@ -60,7 +60,8 @@
         beats: ['line', 'brollies', 'puddles', 'zig', 'teacups', 'jumpstars', 'brollies', 'bigstar', 'puddle', 'teacups', 'line'] },
 
       { id: 'bridge', name: 'הגשר',
-        path: [{ go: 26, mark: 'embankment' }, { r: 90, turn: 40 }, { go: 24 }, { go: 144, road: { kind: 'bridge', style: 'stone', rails: false, col: '#7a8292', col2: '#727a8a', h: 1.2 }, mark: 'span' }, { go: 20, mark: 'farbank' }, { r: 70, turn: -50 }, { go: 36 }],
+        // up onto the bridge (the land rises with the way, the river stays low in its valley), over it, and down again
+        path: [{ go: 20, mark: 'embankment' }, { r: 90, turn: 40, rise: 4 }, { go: 56, rise: 5 }, { go: 18 }, { go: 144, road: { kind: 'bridge', style: 'stone', rails: false, col: '#7a8292', col2: '#727a8a', h: 1.2 }, mark: 'span' }, { go: 18, mark: 'farbank' }, { go: 56, rise: -9 }, { r: 70, turn: -50 }, { go: 16 }],
         land: { ground: ['#a9d98a', '#97cf78'], verge: '#e6ddcd', width: 150 },
         sky: { base: 'day', fog: '#dcecfb', far: 420 },
         things: [
@@ -72,6 +73,7 @@
           { model: still('lamp'), every: 24, lat: [-6.4, 6.4], face: 'road', s: ['embankment', 'span-6'] },
           { model: still('lamp'), every: 24, lat: [-6.4, 6.4], face: 'road', s: ['farbank+6', 'palace'] },
           { model: 'broadleaf', opts: { h: 10, trunk: '#b8a890' }, n: 26, lat: [12, 60], s: ['farbank', 'palace'] },
+          { model: 'broadleaf', opts: { h: 10, trunk: '#b8a890' }, n: 30, lat: [11, 70], s: ['embankment', 'span-4'] },
         ],
         beats: ['line', 'teacups', 'zig', 'brollies', 'bigstar', 'line', 'heart', 'teacups'] },
 
@@ -84,10 +86,7 @@
           { model: keep('clock', 'clocktower'), s: 'park+26', lat: -40, face: 'road' },
           { model: () => E.make('palace', { w: 72 }), s: 'end+64', lat: 0, face: 'back' },
           { model: keep('gates', 'gates', { w: 13, wing: 24 }), s: 'end+22', lat: 0, face: 'back', pad: 0 },
-          { model: () => E.make('sentrybox'), s: 'guards+10', lat: -8.6, face: 'road' }, { model: () => E.make('sentrybox'), s: 'guards+10', lat: 8.6, face: 'road' },
-          { model: () => E.make('sentrybox'), s: 'guards+70', lat: -8.6, face: 'road' }, { model: () => E.make('sentrybox'), s: 'guards+70', lat: 8.6, face: 'road' },
-          { model: () => E.make('sentrybox'), s: 'end+14', lat: -12.5, face: 'back' }, { model: () => E.make('sentrybox'), s: 'end+14', lat: 12.5, face: 'back' },
-        ].concat([0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [-1, 1].map((sd) => ({ model: () => E.make('flag', { h: 7, w: 2.2, seed: i * 2 + (sd > 0 ? 1 : 0) }), s: 'mall+' + (i * 30 + 6), lat: sd * 6.9, face: 'road', pad: 0 })))),
+        ].concat([0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [-1, 1].map((sd) => ({ model: () => E.make('flag', { w: 2.2, pole: false, seed: i * 2 + (sd > 0 ? 1 : 0) }), s: 'mall+' + (i * 30 + 6), lat: sd * 6.9, y: 5.8, face: 'road', pad: 0 })))), // the cloths (their poles are stamped: build)
         actors: [ // the guards salute when she rings; a corgi with a crown waits by the gates and barks hello
           { make: () => E.make('guard', { seed: 0 }), s: 'guards+11.4', lat: -7.4 }, { make: () => E.make('guard', { seed: 1 }), s: 'guards+11.4', lat: 7.4 },
           { make: () => E.make('guard', { seed: 2 }), s: 'guards+71.4', lat: -7.4 }, { make: () => E.make('guard', { seed: 3 }), s: 'guards+71.4', lat: 7.4 },
@@ -103,8 +102,10 @@
         ],
         beats: ['line', 'corgi', 'teacups', 'zig', 'brollies', 'corgi', 'jumpstars', 'bigstar', 'corgis', 'line'] },
     ],
-    water: [{ kind: 'river', pts: [['span+72', -260], ['span+72', 260]], w: 130, depth: 3, drop: 9, bank: 6, color: '#6fbfe0', edge: '#a6dcef' }],
-    patches: [{ s: ['forecourt', 'end+100'], lat: [-46, 46], colors: ['#e8d8bf', '#dfcfb5'], flat: true }],
+    // the river: its level just above the far ground (−1.5), so it shows; the bridge stands 10 m over it
+    water: [{ kind: 'river', pts: [['span+72', -260, -1], ['span+72', 260, -1]], w: 130, depth: 0.4, bank: 6, color: '#6fbfe0', edge: '#a6dcef' }],
+    patches: [{ s: ['forecourt', 'end+100'], lat: [-46, 46], colors: ['#e8d8bf', '#dfcfb5'], flat: true },
+      { s: ['start-90', 'gate+12'], lat: [-90, -10], colors: ['#a9d98a', '#97cf78'] }, { s: ['start-90', 'gate+12'], lat: [10, 90], colors: ['#a9d98a', '#97cf78'] }], // grass round the airport
 
     /* the bits this place adds to the level (each takes about 24 m from s on) */
     beats: {
@@ -154,6 +155,11 @@
         }
         flush();
       });
+      // the sentry boxes and the poles of the flags stand still: stamped into the mesh of the way (no draws of their own)
+      const box = E.still('sentrybox'), pole = E.still('flag', { h: 7 });
+      [['guards+10', -8.6], ['guards+10', 8.6], ['guards+70', -8.6], ['guards+70', 8.6]].forEach(([at, lat]) => kit.stampAt(box, pos(at), lat, 0, lat > 0 ? PI / 2 : -PI / 2));
+      [-12.5, 12.5].forEach((lat) => kit.stampAt(box, pos('end') + 14, lat, 0, PI));
+      for (let i = 0; i < 8; i++) [-6.9, 6.9].forEach((lat) => kit.stampAt(pole, pos('mall') + i * 30 + 6, lat, 0, 0));
       // buses and cabs roll slowly towards her in their lane, and go round again; the boats sail along the river
       const cars = [['bus', 'gate+130'], ['cab', 'gate+70'], ['cab', 'shops+90'], ['bus', 'shops+180'], ['cab', 'shops+230']].map(([kind, at], i) => {
         const obj = E.make(kind, { seed: i }); root.add(obj);
@@ -186,7 +192,7 @@
             if (!near) return;
             b.lat += b.v * dt; if (b.lat > 135) b.lat = -135; if (b.lat < -135) b.lat = 135;
             const q = kit.at(sB, b.lat, 0), w = kit.waterAt(q.x, q.z);
-            b.obj.position.set(q.x, w ? w.level : q.y - 9, q.z); b.obj.rotation.y = q.ry + (b.v > 0 ? PI / 2 : -PI / 2); b.obj.userData.update(dt, t);
+            b.obj.position.set(q.x, w ? w.level : q.y - 9, q.z); b.obj.rotation.y = q.ry + (b.v > 0 ? -PI / 2 : PI / 2); b.obj.userData.update(dt, t); // (−90°: its front looks to her right)
           });
           // the marching guard
           M.s += M.dir * 1.1 * dt; if (M.s > mall[1]) M.dir = -1; if (M.s < mall[0]) M.dir = 1;

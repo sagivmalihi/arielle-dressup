@@ -339,13 +339,15 @@
      ===================================================================================== */
   const SHOPTILE = { cafe: 3, bakery: 4, cakes: 5, flowers: 6, door: 7, wall: 9 };
   const SHOPROWS = [['door', 'cafe', 'cafe', 'bakery', 'wall', 'flowers'], ['cakes', 'door', 'wall', 'cafe', 'cafe', 'cafe'], ['flowers', 'bakery', 'door', 'cakes', 'cafe', 'cafe'], ['cafe', 'cafe', 'wall', 'door', 'bakery', 'cakes']];
+  /* the shops on the ground floor of a building of n bays (by its seed): so a street can put café tables before its cafés */
+  S.shopsOf = (seed, n) => SHOPROWS[seed % SHOPROWS.length].slice(0, n).concat(SHOPROWS[(seed + 1) % SHOPROWS.length]).slice(0, n);
   const AWNING = [['#e8524a', '#ffffff'], ['#2f6b5a', '#ffffff'], ['#3e5aa8', '#ffffff'], ['#ff8fc0', '#ffffff']];
   /* a Paris building of cream stone, opts.bays wide (3 m each; 6), its front along +Z: shops on the ground floor (opts.shops:
      a list of cafe · bakery · cakes · flowers · door · wall, one per bay), four floors of tall windows with iron balconies
      on the first and the last, a grey roof with little windows, chimneys. Cafés get a striped awning. */
   MAKERS.block = function (grp, u, o, rnd, seed) {
     const n = o.bays || 6, BW = 3, W = n * BW, D = o.d || 12, zf = D / 2, G0 = 4.4, FH = 3.15, NF = 4, YC = G0 + NF * FH, MH = 3.3, IN = 1.4;
-    const shops = o.shops || SHOPROWS[seed % SHOPROWS.length].slice(0, n).concat(SHOPROWS[(seed + 1) % SHOPROWS.length]).slice(0, n), wallC = ['#f6ecd8', '#f2e4c8', '#f8f0e0', '#efe0c4'][seed % 4];
+    const shops = o.shops || S.shopsOf(seed, n), wallC = ['#f6ecd8', '#f2e4c8', '#f8f0e0', '#efe0c4'][seed % 4];
     const G = geo('block' + [n, D, seed, shops.join('')].join('_'), () => {
       const wall = Wall(), parts = [], x0 = -W / 2, aw = AWNING[seed % AWNING.length];
       parts.push(gb(W, YC + 0.3, D, wallC, 0, (YC + 0.3) / 2, 0));
