@@ -744,7 +744,8 @@
     const place = placeId && DU.places.get(placeId);
     return RIDE_FILES.concat(place ? place.files : []).reduce((p, f) => p.then(() => loadFile(f)), Promise.resolve());
   }
-  /* placeId: where to (a place that is hers); left out = the place she chose last */
+  /* placeId: where to (a place that is open to her: a home place, or a country she flew to); left out, or not
+     open = the home place she chose last */
   function startRide(state, placeId) {
     if (document.querySelector('.ride, .ride-load')) return;
     snd.unlock(); snd.play('pick');
@@ -759,21 +760,28 @@
     loadRide(place).then(() => {
       DU.ride.start({
         state: clone(state), bike: DU.bike.cur(), place, veil, run: S.data.rides || 0,
-        onReward(n) { S.addPoints(n); S.data.rides = (S.data.rides || 0) + 1; S.save(true); },
+        onReward(n) {
+          S.addPoints(n); S.data.rides = (S.data.rides || 0) + 1; S.save(true);
+          // she arrived in a country: its stamp goes into her passport, and the end card says so the first time
+          if (DU.places.stamp(place)) return `${DU.places.flag(place, 'du-ico')} חותמת חדשה בדרכון שלך!`;
+        },
         onExit: home,
         onGarage() { closeAll(); showGarage(); },
         onPlaces(s) { home(); pickPlace(s, true); },
         // the door of the school: the screen inside it (DU.app.showSchool) is not part of this file
         onSchool: typeof DU.app.showSchool === 'function' ? (s) => { home(); try { DU.app.showSchool(s); } catch (e) { console.error(e); } } : null,
+        // at the airport, and in a country: the departures board (fly.js)
+        onFly: DU.fly ? (s) => { home(); showFly(s); } : null,
       });
     }).catch((e) => { console.error(e); veil.remove(); toast('אוי, הרכיבה לא נטענה. ננסה שוב?'); if (fromGarage) showHome(); });
   }
 
-  /* ---------------- "לאן רוכבים?" — she picks a place (places.js): hers → ride; locked → buy it with stars ---------------- */
+  /* ---------------- "לאן רוכבים?" — she picks a place (places.js): hers → ride; locked → buy it with stars.
+     Only the home places are here; the countries are on the departures board at the airport (showFly) ---------------- */
   function pickPlace(state, quiet) {
     if (document.querySelector('.ride, .ride-load, .places')) return;
     snd.unlock(); if (!quiet) snd.play('tap');
-    const PLC = DU.places;
+    const PLC = DU.places, list = PLC.home();
     const card = (p, fresh) => {
       const own = PLC.owns(p.id), kind = !p.ready ? 'soon' : own ? 'open' : 'locked';
       const tag = !p.ready ? `<span class="pl-tag soon">${ico('sparkle', '✨')} בקרוב</span>`
@@ -784,11 +792,11 @@
     const html = (fresh) => `
       <div class="places" dir="rtl">
         <div class="pl-head"><h3>${ico('bike', '🚲')}<span>לאן רוכבים?</span></h3><div class="stars-pill">${starIco()} <span>${S.data.points}</span></div><button class="round-btn" data-act="close" aria-label="סגירה">${ico('close', '✕')}</button></div>
-        <div class="pl-grid">${PLC.LIST.map((p) => card(p, fresh)).join('')}</div>
+        <div class="pl-grid" style="--n:${list.length};--half:${Math.ceil(list.length / 2)}">${list.map((p) => card(p, fresh)).join('')}</div>
       </div>`;
     const m = openModal(html(), {
       place(el) {
-        const p = PLC.get(el.dataset.id); if (!p) return;
+        const p = PLC.get(el.dataset.id); if (!p || p.via) return;
         if (!p.ready) { // not built yet: a friendly "soon", nothing to buy
           snd.play('tab'); toast('המקום הזה עוד בבנייה… בקרוב!');
           el.classList.remove('nod'); void el.offsetWidth; el.classList.add('nod');
@@ -800,26 +808,43 @@
     });
     m.classList.add('places-back');
   }
+  /* buying a place with stars: a home place from the picker, a country from the departures board (p.via) */
   function buyPlace(p, onBought) {
     snd.play('tap');
-    const pts = S.data.points, enough = pts >= p.price;
+    const pts = S.data.points, enough = pts >= p.price, abroad = !!p.via;
     const m = openModal(`
       <div class="modal pl-buy"><button class="x" data-act="close" aria-label="סגירה">✕</button>
-        <h3>${esc(p.name)}</h3>
+        <h3>${abroad ? DU.places.flag(p.id) : ''}${esc(p.name)}</h3>
         <div class="pl-buy-pic">${DU.places.card(p.id)}</div>
         ${enough
-          ? `<p>רוצה לפתוח את המקום הזה?</p><div class="row"><button class="btn big" data-act="buy-yes">לפתוח ב־<span dir="ltr">${starIco()} ${p.price}</span></button><button class="btn white" data-act="close">לא עכשיו</button></div>`
+          ? `<p>${abroad ? 'רוצה לפתוח את הארץ הזאת?' : 'רוצה לפתוח את המקום הזה?'}</p><div class="row"><button class="btn big" data-act="buy-yes">לפתוח ב־<span dir="ltr">${starIco()} ${p.price}</span></button><button class="btn white" data-act="close">לא עכשיו</button></div>`
           : `<p>חסרים לך עוד <b dir="ltr">${starIco()} ${p.price - pts}</b><br>כל רכיבה וכל דמות מביאות עוד כוכבים!</p><div class="row"><button class="btn white" data-act="close">בסדר</button></div>`}
         <div class="note soft">יש לך <span dir="ltr">${starIco()} ${pts}</span></div>
       </div>`, {
       'buy-yes'() {
         if (!DU.places.buy(p.id)) return;
         snd.play('buy'); closeModal(m); confetti(90); setPointsUI();
-        toast('אפשר לרכוב ל' + p.name + '!');
+        toast((abroad ? 'אפשר לטוס ל' : 'אפשר לרכוב ל') + p.name + '!');
         if (onBought) onBought();
       },
     });
     if (!enough) snd.play('locked');
+  }
+
+  /* ---------------- "לאן טסים?" — the departures board at the airport, and the flight (fly.js) ----------------
+     She gets here from the end card of the ride to the airport, and from the end card of a country ("ארץ אחרת").
+     A country that is hers → the flight → its ride; a locked one → she buys it here, like a place. */
+  function showFly(state) {
+    if (!DU.fly || !DU.places.open('airport')) return showHome(); // no way to the board without the airport
+    const d = S.data, hero = clone(state || (d.wip ? d.wip.state : d.gallery[0] ? d.gallery[0].state : demoGirl()));
+    snd.unlock();
+    screen = 'fly'; closeAll();
+    DU.fly.open({
+      host: app, state: hero, bike: DU.bike.cur(), buy: buyPlace, toast,
+      onExit() { showHome(); setPointsUI(); },
+      // she landed: the veil of the ride goes up first, then her room is drawn under it (where a ride always ends)
+      onLand(id) { startRide(hero, id); DU.fly.close(); showHome(); },
+    });
   }
 
   /* ---------------- the bike workshop (ride-garage.js): she designs her bikes ---------------- */
@@ -949,6 +974,6 @@
 
   /* ---------------- go ---------------- */
   snd.setMuted(S.data.mute);
-  DU.app = { showHome, showEditor, showPick, showGallery, showShop, showAlbum, showGarage, showSchool, startRound, finish, confetti, toast, confirm: confirmModal, startRide, pickPlace, loadRide, get state() { return st; }, get round() { return round; }, actions };
+  DU.app = { showHome, showEditor, showPick, showGallery, showShop, showAlbum, showGarage, showSchool, showFly, startRound, finish, confetti, toast, confirm: confirmModal, startRide, pickPlace, loadRide, get state() { return st; }, get round() { return round; }, actions };
   showHome();
 })();

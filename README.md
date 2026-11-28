@@ -34,7 +34,8 @@ lines up on every height and build.
 | `js/album.js` | the sticker album, the secret combinations, and the living effects on backgrounds |
 | `js/store.js`, `js/sound.js`, `js/app.js` | saving, sound effects, screens |
 | `js/bike.js` | her bikes: what a bike is made of, the choices and prices of the workshop, which bikes she has, the sound of her bell |
-| `js/places.js`, `css/places.css` | the places she can ride to: the catalogue with prices in stars, which places are hers, their postcards, and the contract a place plugs into (see "Adding a place") |
+| `js/places.js`, `css/places.css` | the places she can ride to: the catalogue with prices in stars, which places are hers, their postcards, the flags of the countries, her passport, and the contract a place plugs into (see "Adding a place") |
+| `js/fly.js`, `css/fly.css` | the airport hall: the departures board "לאן טסים?" with the countries, her passport of stamps, and the flight to a country (see "Flying") |
 | `js/ride*.js`, `lib/three.min.js` | the 3D bike ride and the bike workshop (see below) |
 
 To add an item, add an object to one of the `DU.addItems([...])` lists: `id`, `slot`,
@@ -80,7 +81,9 @@ up to five bikes. Some parts cost stars; she can try them on the bike before buy
 The whole contract is written at the top of `js/places.js`. In short:
 
 1. Add an entry to `DU.places.LIST` in `js/places.js`: `id`, Hebrew `name`, `price` in stars, `kind`
-   (`'city'` or `'sky'`), `files` (what is fetched for this place when she rides there), and
+   (`'city'`, `'sky'` or `'land'`: see "Adding a place on a generated route"), `files` (what is fetched for this place when she rides there), and
+   (`'city'`, `'sky'` or `'land'`, a generated route), `via: 'airport'` for a country (see "Flying"), `files` (what is
+   fetched for this place when she rides there), and
    `ready: true` once those files exist (until then the picker shows "בקרוב"). Draw its postcard in
    `CARDS` in the same file (an SVG of 400×300; the middle is what every screen shows).
 2. A place on real streets bakes its data like `js/ride-data.js` and registers it as
@@ -95,6 +98,19 @@ The whole contract is written at the top of `js/places.js`. In short:
    the bike pitches with the slope.
 
 The picker, buying with stars, loading the files and the end card need no change.
+
+### Flying
+
+The airport is a place in the picker like the others, and she gets there by bike. When she arrives, the end card
+offers "לטוס לארץ אחרת", which opens the departures board in the airport hall ("לאן טסים?", `js/fly.js`): seven
+countries, each a postcard with its flag. Cyprus is free, the others are bought with stars right there. She picks a
+country that is hers, and a short flight shows her waving from the window of the plane, her bike in the hold ("גם
+האופניים טסים!") and a little map with the way from Israel; a tap lands at once. Then the ride of that country starts,
+from its own little airport gate. Her passport, under the board, gets the stamp of every country she has ridden in.
+At the end of a ride in a country the card reads "לטוס הביתה" (her room), "עוד רכיבה" (the same country again, without
+flying) and "ארץ אחרת" (back to the board).
+A country is a catalogue entry with `via: 'airport'`: it never shows in the home picker, and it can be ridden only
+while the airport is hers. Its ride is an ordinary place module (`DU.RIDE_PLACE[id]`, item 7 of the contract).
 
 ### The way to Dinosaur City
 
@@ -113,6 +129,80 @@ It is the place `dino` of "Adding a place": these files are fetched when she rid
 | `js/ride-sky-city.js` | Dinosaur City: the gate, the square, the egg houses, the towers, the palace, the welcome |
 | `js/ride-sky-models.js` | `DU.rideSky.make()`: friendly dinosaurs (T-rex, long-neck, three-horn, stegosaurus, pterodactyl, babies), unicorns, eggs that hatch, sleepy clouds, rainbow rings, hearts, balloons |
 | `js/ride-place-dino.js` | `DU.RIDE_PLACE.dino`: what lies on the road stretch by stretch and what happens when she meets it, the texts, the icon, the arrival sound |
+
+### Adding a place on a generated route
+
+The forest, the airport and the countries are not on real streets: their way is drawn in code and lies on the
+ground, and one spec object describes the whole place. The land kit makes the route, the 3D world, the level and the
+per-frame part out of it (`kind: 'land'` in the catalogue). The full API, with every option, is at the top of
+`js/ride-land.js`; `js/ride-place-forest.js` is a worked example.
+
+1. Add the catalogue entry, with these files (yours last):
+   `['js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-<id>.js']`.
+2. In your file, call `DU.rideLand.place('<id>', spec)`. The spec has stretches, each with its name (a plate as she
+   enters), its path (straights, bends by radius and angle, climbs and dips), its road surface, its land beside the road,
+   its sky, what is scattered on it, what stands and lives there, what falls, and the bits of the level (`beats`).
+   Water (streams, ponds, a sea), far backdrops, landmarks, gates to ride through, actors that answer her bell, the
+   place's own treasures and obstacles, texts, icon and arrival sound go in the same object.
+3. `home: 100` starts the ride on her own street, with the real city round it; the city is cut at a line across the
+   street, and switched off once it is behind her. Leave it out for a country she lands in.
+4. Models are any Object3D or a function that makes one, or a stock model by name (trees, bushes, flowers, grass,
+   rocks, fences, houses, lamps, benches, signs, a wooden gate). Draw a place's own models in code like the rest.
+
+Keep the first 60 m after home straight and level and the last 40 m level. Everything the kit builds is merged or
+instanced per 120 m of the way and left out beyond the fog. Small scatter is merged into the meshes of the way, big
+fields are instanced. So a place costs about as much to draw as the ride to school. `DU.rideLand.stats(data)` gives the
+climbs, the steepest slope and the bends where she slows down.
+
+| File | What it holds |
+|---|---|
+| `js/ride-land.js` | `DU.rideLand`: the route from a spec (`route`, `pos`, `stats`), the level (`level`, `fill`, the helper a bit of the level gets), the per-frame part (gates, the bell, animals that cross), `place(id, spec)` |
+| `js/ride-land-world.js` | `DU.rideLand.build()`: the ground that follows the road, the road surfaces (asphalt with a bike lane, dirt, boardwalk, cobbles, a wall top, a bridge), water, sky, fog and light per stretch (`DU.rideLand.SKY`), backdrops, scatter, landmarks, actors, falling petals, leaves and fireflies; the start on her street (`DU.rideWorld.home` in `ride-world.js`) |
+| `js/ride-land-models.js` | the stock models (`DU.rideLand.make(kind, opts)`), signs and the wooden gate, treasures that float and pop |
+| `js/ride-place-forest.js` | the forest (`DU.RIDE_PLACE.forest`): a pine path, a stream with a bridge and a boardwalk, a hill, a sunny clearing with a tree house; deer, squirrels, hedgehogs, rabbits, an owl, frogs, dragonflies, butterflies and fireflies (`DU.rideScene.forest.make(kind)`) |
+
+### Japan and China
+
+Two countries she flies to and rides through, made with the land kit (`js/ride-land*.js`). In Japan she rides an avenue
+of cherry trees in blossom, a tunnel of red gates up a hill, a bamboo grove, a red bridge over a pond of koi, and on
+under the snow-capped mountain to a garden of carp streamers; lucky cats beckon and deer bow when she rings. In China
+she rides along the top of the Great Wall through its watchtowers, down into a bamboo forest of pandas (a cub rolls
+across the path), and through a garden with a pagoda, a lotus pond and a moon gate to where a festival dragon dances
+and lanterns rise into the sky; the pandas wave when she rings.
+
+| File | What it holds |
+|---|---|
+| `js/ride-east.js` | the modelling tools the two places share (`DU.rideEast.tools()`): curved roofs with turned-up corners, soft tubes, friendly faces, cloth in the wind, treasures, the little airport she lands at |
+| `js/ride-place-japan-models.js` | `DU.rideScene.japan.make()`: red gates, bamboo, cherry trees, lanterns, cranes and dumplings to collect, petals, lucky cats, deer, koi, the tea house, the pagoda, the castle, the red bridge, carp streamers, pines, the airport |
+| `js/ride-place-japan.js` | `DU.RIDE_PLACE.japan` through `DU.rideLand.place`: the way, the world, the level, the bell, the arrival, the texts, the icon, the sound |
+| `js/ride-place-china-models.js` | `DU.rideScene.china.make()`: watchtowers, the wall along any line (`wallAlong`), mist, kites, red lanterns and steamed buns to collect, leaves, bamboo, pandas, the pagoda, the garden gate, the moon gate, the pavilion, the zigzag bridge, lotus, willows, the festival dragon and its dancers, the lanterns that rise, the airport |
+| `js/ride-place-china.js` | `DU.RIDE_PLACE.china` through `DU.rideLand.place`, the same parts |
+### England and France
+
+Two countries she flies to, made with the land kit (`js/ride-land*.js`). Each starts at a little airport where she
+lands with her bike and has three stretches; the plan of each ride (the way, what stands where, who answers her bell,
+what lies on the road) is the spec in its place file.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-england-models.js` | `DU.rideScene.england.make(kind)`: terraced houses in brick and pastel (their fronts one texture drawn in code), phone boxes that ring, post boxes, lamps with flower baskets, the red bus and the black cab, umbrellas and cups of tea, guards who salute, sentry boxes, corgis, the flag, the bridge with two towers, boats, the big wheel, the clock tower that shows the time and chimes, the palace and its gates, deckchairs, a rainbow, the airport and her plane; `merged(list)` for rows |
+| `js/ride-place-england.js` | `DU.RIDE_PLACE.england`: a London street with buses and drizzle → over the river and through the towers of the bridge → the clock tower, the red avenue of the park with guards and corgis → the palace gates, which open when she arrives |
+| `js/ride-place-france-models.js` | `DU.rideScene.france.make(kind)`: Paris buildings with shops, iron balconies and grey roofs, café tables, plane trees, lamps, painters at their easels, a flock of pigeons that flies up, a poodle, croissants, baguettes and macarons, the stone bridge, book stalls, a boat, the great arch, the iron tower, the carousel, fountains, clipped trees, the airport |
+| `js/ride-place-france.js` | `DU.RIDE_PLACE.france`: the boulevard of cafés → along the river with its book stalls, over the stone bridge and through the arch → the gardens to the tower, which she rides under to the carousel |
+### The airport and Romania
+
+Two places made with the land kit (`js/ride-land*.js`). To the airport she rides from home: a green bike lane between
+fields, then along the runway fence, where a plane rolls beside her and takes off (she can beat it if she rides fast),
+then past planes at their gates to the glass doors of the terminal. Romania is a country she flies to: she starts at a
+small airport, rides a mountain road past a flock of sheep, through a village under tall carved wooden gates, and up a
+green hill into the courtyard of a fairy-tale castle.
+
+| File | What it holds |
+|---|---|
+| `js/ride-place-airport-models.js` | `DU.rideScene.airport.make()`: planes (with pilots who wave and lights that blink), the terminal, the control tower, the gates and jet bridges, the runway and its lights, windsocks, the radar, the baggage train, trolleys, signs, the flags of the countries, the people who work there, and her treasures (boarding passes, suitcases, paper planes) |
+| `js/ride-place-airport.js` | `DU.RIDE_PLACE.airport`: the way, the world, the level, the plane race, the texts, the icon, the arrival sound |
+| `js/ride-place-romania-models.js` | `DU.rideScene.romania.make()`: sheep, the shepherd and his dog, geese, the hay cart and its horse, spruces, haystacks, bales, fences, village houses, the carved gates, a well, the castle, painted eggs |
+| `js/ride-place-romania.js` | `DU.RIDE_PLACE.romania`: the way, the world, the level, the texts, the icon, the arrival sound (it also needs the airport's models for the airport she lands at) |
 
 ### Cyprus and Ukraine
 
