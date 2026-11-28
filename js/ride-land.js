@@ -2,59 +2,79 @@
    (the forest, the airport, a country). One spec object describes the whole place; the kit makes the route, the 3D
    world, the level and the per-frame part out of it, and registers the place (the contract: top of places.js).
 
-   A place lists these files in DU.places.LIST, in this order, before its own:
-     'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js'      (+ 'js/ride-data.js' first, when it has `home`)
+   A place lists these files in DU.places.LIST (kind: 'land'), in this order, its own last:
+     'js/ride-data.js', 'js/ride-land.js', 'js/ride-land-models.js', 'js/ride-land-world.js', 'js/ride-place-<id>.js'
+   (ride-data.js is needed only by a place with `home`; listing it always does no harm.)
 
      DU.rideLand.place('forest', {
-       home: 100,                        // the first 100 m are her real street, with the real city around them (leave out:
-                                         // the way starts at 0,0 — a country she lands in)
-       base: { y: -3, color: '#8ccf78' },// the far ground: a wide disc under everything ({ water: true } = a sea with glints)
-       stretches: [{                     // the way, stretch by stretch; each one shows its name on a plate as she enters
+       home: 100,                // the first 100 m are her own street with the real city round it (≥ 90; leave out: the
+                                 // way starts at 0,0 heading `heading` degrees — a country she lands in)
+       road: 'dirt', land: { … }, sky: 'forest',   // defaults for every stretch
+       base: { y: -1.5, color: '#86c26e' },        // the far ground, a wide disc under everything; { water: true, y: -9 } = a sea
+       stretches: [{             // the way, stretch by stretch; its name shows on a plate as she enters
          id: 'pines', name: 'שביל האורנים',
-         path: [{ go: 120 }, { r: 80, turn: 40 }, { go: 60, rise: 5 }, { go: 16, road: 'bridge', mark: 'bridge' }],
-         road: 'dirt',                   // asphalt · dirt · boardwalk · cobbles · wall · bridge, or { kind, …options }
-         land: { ground: ['#9ad87f', '#86c96a'], roll: 2, slope: 0.1, left: { slope: -0.3 }, width: 90 },
-         sky: 'forest',                  // a name from DU.rideLand.SKY, or { base: 'day', fog: '#…', far: 240, … }
-         scatter: [{ model: 'pine', n: 40, lat: [7, 70] }, { model: 'lamp', every: 24, lat: 5.8, face: 'road' }],
-         fall: { colors: ['#ffc1dd', '#fff'], n: 120 },       // petals, leaves, snow, fireflies ({ glow: true })
-         beats: ['line', 'zig', 'bigstar'],                   // what lies on the road here (see level below)
+         path: [{ go: 70 }, { r: 120, turn: -25 }, { go: 110, rise: 11, mark: 'climb' }, { go: 16, road: 'bridge', mark: 'bridge' }],
+         road: 'dirt',           // asphalt · dirt · boardwalk · cobbles · wall · bridge — or { kind, …options } (DU.rideLand.ROAD)
+         land: { ground: ['#8fcf78', '#7cbf68'], roll: 1.6, slope: 0.04, right: { slope: -0.35, reach: 60 }, width: 130 },
+         sky: 'forest',          // a name in DU.rideLand.SKY (day forest shade meadow sea mist evening) or { base: 'day', fog: '#…', far: 300, … }
+         scatter: [{ model: 'pine', n: 170, lat: [6.5, 90], scale: [0.85, 1.4] }, { model: 'lamp', every: 24, lat: 5.8, face: 'road' }],
+         things: [ … ], actors: [ … ],            // (as below, for this stretch)
+         fall: { kind: 'petals', n: 80 },         // petals · leaves · snow · fireflies, around the camera while she is in it
+         beats: ['acorns', 'line', 'log', 'zig'], // what lies on the road here (THE LEVEL)
        }, …],
-       water: [{ kind: 'stream', pts: [['bridge-60', -12], ['bridge+2', 0], ['bridge+40', 30]], w: 6 }, { kind: 'pond', s: 'lake', lat: 20, r: 9 }],
-       backdrops: [{ kind: 'mountains', from: -60, to: 80, h: 0.16, color: '#8fb0d8', snow: '#fff' }],
-       things: [{ model: myGate, s: 'pines', gate: true }, { model: 'house', opts: { w: 8 }, s: 'end-20', lat: 12, face: 'road', pad: 8 }],
-       actors: [{ make: () => DU.myModels.make('deer'), s: 'bridge+30', lat: 9, hello: true }],
-       beats: { log(s, h) { h.obstacle(myLog(), s + 10, h.kit.lane(), 'log'); } },
-       texts: { start: 'רוכבים ליער!', arrive: 'הגעת ליער!', row: 'הגעת ליער' }, icon: '<svg …>', sound(api) { … },
-       build(kit) { … }, level(api, h) { … }, scenery(api) { … }, update(dt, api, R) { … },     // all optional
+       water: [{ kind: 'stream', pts: [['pines+0', -16], ['bridge+8', 0], ['bridge+36', 13]], w: 4.5 }, { kind: 'pond', s: 'end-60', lat: -18, r: 7 }],
+       patches: [{ s: ['fields', 'fields+160'], lat: [6, 32], colors: ['#e9d27a', '#dcc266'], stripes: 1.6, flat: true }],
+       backdrops: [{ kind: 'mountains', dir: 0, span: 140, h: 160, color: '#9fb8dc', snow: '#fff' }],   // mountains · peak · hills · trees · city
+       things: [{ model: () => DU.rideLand.gate({ text: 'ליער' }), s: 'start+10', gate: true }, { model: 'house', opts: { w: 8 }, s: 'end-20', lat: 12, face: 'road' }],
+       actors: [{ make: () => myDeer(), s: 'bridge+30', lat: 9, hello: true, tick(obj, dt, t, rider) { … } }],
+       beats: { log(s, h) { h.obstacle(myLog(), s + 11, h.kit.lane(), 'log'); } },
+       texts: { start, arrive, row, arch, archBack }, icon: '<svg viewBox="0 0 48 48">…</svg>', sound(api) { … },
+       enter: { pines(api) { … } }, bell(api, answered) { … }, update(dt, api, R) { … },   // all optional
+       build(kit) { … return { update(dt, t, s, camera), dispose() }; },  level(api, h) { … }, scenery(api) { … },
+       arch: true, friends: true,  // the balloon arch and her friends at the end (false: leave out)
      });
 
-   Positions along the way are metres from its start, or a name: a stretch id or a `mark` of a path piece, 'start'
-   (where the land begins), 'end'; with an offset: 'bridge+12', 'end-30'. lat = metres to her right of the middle.
+   POSITIONS along the way are metres from its start, or a name: a stretch id, a `mark` of a path piece, 'start' (where
+   the land begins: after her street), 'end'; with an offset: 'bridge+12', 'end-30'. lat = metres to her right of the
+   middle (− = left). The road is 8.6 m wide (she steers ±2.6 m); nothing solid stands nearer than 5.6 m to the middle.
 
-   THE WAY (path): pieces in order. { go: metres } a straight · { go, turn: degrees } or { r: radius, turn } a bend
+   THE WAY (path): pieces in order. { go: metres } a straight · { r: radius, turn: degrees } or { go, turn } a bend
    (+ = to her right) · rise: metres climbed over the piece (− = down) · road: another surface for this piece ·
-   mark: a name for the point where the piece starts. Bends and slopes are rounded. A bend tighter than about 27 m
-   makes her slow down by herself; keep the first 60 m after `home` straight and level, and the last 40 m level.
-   DU.rideLand.stats(data) gives the numbers of a route (climb, steepest slope, tightest bend, where she slows).
+   mark: a name for the point where it starts. Bends and slopes are rounded over 20 / 28 m. A bend tighter than about
+   27 m makes her slow down by herself (DU.rideLand.stats(data).slowBends); keep the first 60 m after `home` straight and
+   level, and the last 40 m level (the arch and her friends stand there).
 
-     DU.rideLand.route(spec) → the route data (the shape of DU.RIDE_DATA + alt, zones, marks, land)
-     DU.rideLand.pos(data, 'bridge+12') → metres
-     DU.rideLand.build(scene, data, opts) → world         (ride-land-world.js; everything about land, sky, scatter,
-                                                           things, actors and the build(kit) hook is written there)
-     DU.rideLand.geo(kind, opts) / .make(kind, opts) / .signPost(text, opts) / .gate(opts) / .collectible(geo, opts)
-                                                          (ride-land-models.js: the stock models)
+   MODELS: wherever a model is asked for, give an Object3D, a function (rnd, opts) → Object3D or painted geometry, a
+   painted BufferGeometry (rideKit.g / merge), or the name of a stock model (ride-land-models.js: pine fir broadleaf
+   birch palm cypress poplar blossom bush hedge flower flowers grass fern reed rock mushroom log stump fence house lamp
+   bench). Front = +z, origin on the ground. Scatter flattens an Object3D into one instanced geometry (vertex colours kept).
+     things  { model, opts, s, lat, y, face: 'along' | 'back' | 'road' | 'away' | degrees, turn, scale, gate: true (she
+             rides through it: userData.pass() is called, +stars (2)), pad (metres kept clear of scatter round it) }
+     actors  { make, s, lat, y, face (default 'road'), hello (answers her bell: userData.hello() or wave()/cheer()),
+             range (shown and moved while she is ≤ 160 m before it, ≤ back 40 m past it), tick(obj, dt, t, rider) }
+             userData.update(dt, t) and userData.look(x, y, z) of an actor are called every frame while it shows.
+     scatter { model, opts, variants (3), n | per (per 100 m) | every (a row) | grid: [along, across] (a field),
+             lat: [a, b] or a number, side: 'left' | 'right', s: [from, to] (default: the stretch), scale: [a, b],
+             face: 'road' | 'along' | 'back' (default random), turn, tilt, tint: [colours], y, sink, clear (5.6),
+             where: 'land' | 'shore' | 'water', gaps (0…1 left out), wobble, offset, lit (glowing) }
 
    THE LEVEL. Without level(), every stretch is filled with its `beats` (names of the game's bits — line, zig,
-   jumpstars, bigstar, heart, gem, puddle… — and of the place's own, defined in spec.beats as name(s, h): each bit
-   takes about 24 m from s on). There are no traffic lights and nothing is parked on a land way.
-   h, the helper a beat gets:  h.kit (the game's level tools: star, line, zig, arc, ob, lane(), other(l), side())
-     h.treasure(obj, s, lat, kind, y)   something to collect with a model of her own (kind: star 1 · heart, gem 5 · bigstar 10)
-     h.obstacle(obj, s, lat, kind)      something to hop over or steer round (obj.userData.r / .h = its size)
-     h.crosser(obj, s, side, { speed, cry, sorry })   an animal that crosses like the street's cat; if she comes too
-                                        close it hops aside and she only wobbles (no bump is counted)
+   jumpstars, bigstar, heart, gem, puddle, cones, pigeons… — and of the place's own, spec.beats: name(s, h), each about
+   24 m from s on). No traffic lights, no parked cars on a land way. h, the helper a beat gets:
+     h.kit (the game's level tools: star, line, zig, arc, ob, lane(), other(l), side())
+     h.treasure(obj, s, lat, kind, y)   a treasure with a model of the place's own (DU.rideLand.collectible(geometry));
+                                        kind: star (1) · heart, gem (5) · bigstar (10)
+     h.obstacle(obj, s, lat, kind)      something to hop over (obj.userData.r / .h = its size)
+     h.crosser(obj, s, side, { speed, cry, sorry })   an animal that crosses ahead of her like the street's cat; if she
+                                        comes too close it hops aside and she only wobbles (userData.mode('walk'|'sit'), hop())
      h.put(type, kind, obj, s, lat, more), h.hint(s, 'jump' | 'bell'), h.pos(name), h.zone(id), h.marks, h.L
-   EVERY FRAME the kit lets a gate flash as she rides through it (+2 stars), lets the actors answer her bell
-   (world.hello), moves the crossers, calls spec.enter[stretchId](api) once as she enters a stretch, then spec.update. */
+   EVERY FRAME the kit lets a gate flash as she rides through it, lets the actors answer her bell (+1 star each the first
+   time), moves the crossers, calls spec.enter[stretchId](api) once as she enters a stretch, then spec.update(dt, api, R).
+
+     DU.rideLand.route(spec) → the route data (the shape of DU.RIDE_DATA + alt, zones, marks, land)
+     DU.rideLand.pos(data, 'bridge+12') → metres          DU.rideLand.stats(data) → climb, steepest, tightest bend…
+     DU.rideLand.build(scene, data, opts) → world          (ride-land-world.js: the world, its build(kit) hook)
+     DU.rideLand.geo / make / STOCK / prim / signPost / gate / collectible   (ride-land-models.js: the stock models) */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -79,7 +99,7 @@
 
   /* ---------- the way ---------- */
   L.route = function (spec) {
-    const STEP = L.STEP, home = spec.home || 0;
+    const STEP = L.STEP, home = spec.home ? Math.max(90, Math.round(spec.home / STEP) * STEP) : 0;
     const src = home ? DU.rideWorld.homeWay(home, Math.max(62, home - 60)) : null; // (her street bends at 50 m: the heading is measured after it)
     const turnL = [], riseL = [], roadL = [], marks = {}, zones = [];
     let o = 0;

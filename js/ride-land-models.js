@@ -203,7 +203,7 @@
     if (!f) { console.warn('rideLand: no stock model called', kind); return K.merge([box(0.6, 0.6, 0.6, '#b99cff', 0, 0.3, 0)]); }
     return K.merge(f(o, K.rng((o.seed || 0) * 7919 + 13)));
   };
-  L.make = function (kind, opts) { const m = new T.Mesh(L.geo(kind, opts), K.vmat()); m.userData.kind = kind; return m; };
+  L.make = function (kind, opts) { const geo = L.geo(kind, opts), m = new T.Mesh(geo, K.vmat()); m.userData.kind = kind; return m; };
 
   /* ---------- things with words ---------- */
   L.signPost = function (text, o) {
