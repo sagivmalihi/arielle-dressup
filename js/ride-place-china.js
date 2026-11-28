@@ -100,7 +100,7 @@
         land: { ground: ['#a6dc86', '#92cf72'], roll: 0.8 },
         sky: { base: 'day', fog: '#f4ece4', far: 330 },
         scatter: [
-          { model: still('willow', { lite: true }), n: 9, lat: [9, 26], side: 'left', s: ['pond', 'moon+10'] },   // willows on the bank of the pond
+          { model: still('willow', { lite: true }), n: 5, lat: [8, 28], side: 'left', s: ['pond', 'moon+10'] },   // willows on the bank of the pond
           { model: 'blossom', opts: { cols: ['#ffb6d4', '#ffd0e4', '#ff9fc6'] }, n: 20, lat: [8, 30] },
           { model: 'bush', opts: { cols: ['#7fcf78', '#a6de8a', '#6cbf6a'] }, n: 26, lat: [6, 24] },
           { model: 'flowers', opts: { cols: ['#ff8fc0', '#ffd35a', '#ffffff'] }, n: 50, lat: [5.4, 14], clear: 5.2 },
@@ -172,7 +172,7 @@
       // kites over the valleys, held from far below (their strings go down out of sight)
       [['onwall', -62, 0], ['tower1+20', 70, 1], ['tower2', -80, 2], ['tower3', 74, 0], ['wallend', -70, 1]].forEach(([s, lat, seed]) => kit.actor({ make: make('kite', { seed, size: 2.2, h: 28, back: 6 }), s, lat, look: false }));
       // at the end: the dragon dances behind the arch, where the camera that turns to her sees it, and the lanterns rise beyond it
-      R.dragon = kit.actor({ make: make('dragon', { r: 6, n: 9 }), s: 'end-24', lat: -11, hello: true, range: 220 });
+      R.dragon = kit.actor({ make: make('dragon', { r: 6, n: 9 }), s: 'end-36', lat: -9.5, hello: true, range: 220 });
       R.sky = kit.actor({ make: make('skylanterns', { n: 28, h: 70, r: 7 }), s: 'end-52', lat: 8, range: 260, back: 120, look: false });
       return null;
     },
