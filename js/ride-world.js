@@ -276,6 +276,7 @@
     const B = [];
     let dropped = 0, moved = 0;
     data.buildings.forEach((b, bi) => {
+      if (b.off) return; // (a city cut off at a line keeps the places in the list, so every house keeps its look: see home())
       const o = { i: bi, k: b.k, h: b.h, base: b.b || 0, far: !!b.far, n: b.n, p: b.p.slice(), house: !!data.house && bi === data.house.b };
       if (!o.far) {
         // closest approach to the route
@@ -1532,6 +1533,7 @@
 
     const world = {
       group: root, sunDir, info,
+      sky: skyGroup, ground, // (for a world that takes the city over: it may bring its own sky and its own ground)
       /* may a car be parked at s metres along, on side -1 (left) or 1 (right)? (not at a side street, a driveway or a crossing) */
       parkOk(s, side) { return s > -8 && s < ROAD_END - 8 && !nearGap(side > 0 ? 1 : 0, s, 4); },
       ready: K.fontsReady().then(() => { if (signTex && !world.gone) { drawSigns(signTex.image.getContext('2d')); signTex.needsUpdate = true; } }),
@@ -1560,5 +1562,109 @@
     return world;
   }
 
-  DU.rideWorld = { build };
+  /* ---------- the start on her own street, for a world that only begins there (the sky road, a land way) ----------
+     homeWay(copy, from, plates) → the first `copy` metres of the way to school, to begin another way with:
+       { route: [x, z, …], x, z (its last point), th (the heading there, measured from `from` metres on: the baked
+         points are rounded to 10 cm, so a long piece gives the true direction), streets (the name plates of the
+         first `plates` metres; left out: of all the copied ones), house }
+     home(scene, opts, { upTo }) → the real city, built for that start:
+       { city (the world of the school ride), hemi, sun (its lights: add them to a group of your own, because the
+         lights of a hidden group go out), light / fog / bg (how the city looks: to go back to, or to set out from),
+         setLight(sunDir), setFog(), show(on), dispose() }
+       upTo: metres. Only the city behind the line across the way at that point is built: what lies ahead of the
+       line belongs to the other world, and so does the ground there. Left out: the whole city. */
+  function homeWay(copy, from, plates) {
+    const src = DU.RIDE_DATA, r = src.route, st = src.step, n = copy / st + 1, route = [];
+    for (let i = 0; i < n; i++) route.push(r[i * 2], r[i * 2 + 1]);
+    const a0 = Math.round(from / st) * 2, a1 = (n - 1) * 2;
+    return {
+      route, x: r[a1], z: r[a1 + 1], th: Math.atan2(r[a1] - r[a0], r[a1 + 1] - r[a0 + 1]),
+      streets: src.streets.filter((s) => s[0] < (plates === undefined ? copy : plates)).map((s) => s.slice()), house: src.house,
+    };
+  }
+  /* the data of the school ride, cut off at the line across the way `upTo` metres along */
+  function cutCity(src, upTo) {
+    const g = DU.rideKit.path(src).at(upTo), TAIL = 22; // (the builder keeps the last 22 m of a way clear, as before a gate)
+    const ahead = (x, z) => (x - g.x) * g.tx + (z - g.z) * g.tz; // metres beyond the line
+    const anyAhead = (p, lim) => { for (let i = 0; i < p.length; i += 2) if (ahead(p[i], p[i + 1]) > lim) return true; return false; };
+    const cross = (p, i, j) => { const a = ahead(p[i], p[i + 1]), b = ahead(p[j], p[j + 1]), t = a / (a - b); return [p[i] + (p[j] - p[i]) * t, p[i + 1] + (p[j + 1] - p[i + 1]) * t]; };
+    /* the pieces of a line that lie behind the line */
+    const cutLine = (p) => {
+      const out = [];
+      let cur = null;
+      for (let i = 0; i < p.length; i += 2) {
+        const inside = ahead(p[i], p[i + 1]) <= 0;
+        if (i && inside !== (ahead(p[i - 2], p[i - 1]) <= 0)) { const c = cross(p, i - 2, i); if (inside) cur = [c[0], c[1]]; else { cur.push(c[0], c[1]); out.push(cur); cur = null; } }
+        if (inside) (cur = cur || []).push(p[i], p[i + 1]);
+      }
+      if (cur) out.push(cur);
+      return out.filter((q) => q.length >= 4);
+    };
+    /* the part of a polygon that lies behind the line */
+    const cutPoly = (p) => {
+      const out = [];
+      for (let i = 0; i < p.length; i += 2) {
+        const j = (i + 2) % p.length, a = ahead(p[i], p[i + 1]) <= 0, b = ahead(p[j], p[j + 1]) <= 0;
+        if (a) out.push(p[i], p[i + 1]);
+        if (a !== b) { const c = cross(p, i, j); out.push(c[0], c[1]); }
+      }
+      return out.length >= 6 ? out : [];
+    };
+    const roads = [];
+    src.roads.forEach((rd) => cutLine(rd.p).forEach((p) => roads.push(Object.assign({}, rd, { p }))));
+    const pairs = (a) => { const out = []; for (let i = 0; i < a.length; i += 2) if (ahead(a[i], a[i + 1]) < -1) out.push(a[i], a[i + 1]); return out; };
+    return Object.assign({}, src, {
+      route: src.route.slice(0, (Math.round((upTo + TAIL) / src.step) + 1) * 2), length: upTo + TAIL,
+      roadEnd: upTo, cross: [], school: null, end: { x: g.x, z: g.z },
+      kiosk: src.kiosk || { x: -34.1, z: -416.8, ry: -0.087 }, // where the school ride puts it (its info.kiosk), as in the other baked rides
+      streets: src.streets.filter((s) => s[0] < upTo).concat([[upTo + TAIL, '']]), // (the builder gives the last plate no post)
+      roads,
+      buildings: src.buildings.map((b) => (anyAhead(b.p, 1.5) ? { off: true, p: [] } : b)),
+      areas: src.areas.map((a) => { const p = cutPoly(a.p); return p.length ? Object.assign({}, a, { p }) : { k: 'none', p: [] }; }),
+      trees: pairs(src.trees || []),
+      props: (src.props || []).filter((q) => ahead(q.x, q.z) < -1), pois: (src.pois || []).filter((q) => ahead(q.x, q.z) < -1),
+    });
+  }
+  function home(scene, opts, o) {
+    const T = window.THREE, K = DU.rideKit, upTo = o && o.upTo;
+    const city = build(scene, upTo ? cutCity(DU.RIDE_DATA, upTo) : DU.RIDE_DATA, Object.assign({}, opts, { place: 'school' })); // (it is the city of the school ride, whatever place asked for it)
+    const lights = [];
+    city.group.traverse((x) => { if (x.isLight) lights.push(x); });
+    let hemi = lights.find((x) => x.isHemisphereLight), sun = lights.find((x) => x.isDirectionalLight);
+    if (!hemi) hemi = new T.HemisphereLight('#ffffff', '#f6eee2', 0.78);
+    if (!sun) { sun = new T.DirectionalLight(K.PAL.sun, 0.36); sun.position.set(0.52, 0.74, 0.43).multiplyScalar(200); }
+    const light = { hemi: hemi.color.clone(), ground: hemi.groundColor.clone(), hemiK: hemi.intensity, sun: sun.color.clone(), sunK: sun.intensity, dir: sun.position.clone().normalize() };
+    const fog = scene.fog ? { color: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far } : { color: new T.Color(K.PAL.fog), near: 85, far: 430 };
+    if (!scene.fog) scene.fog = new T.Fog(fog.color.getHex(), fog.near, fog.far);
+    const bg = scene.background && scene.background.isColor ? scene.background.clone() : null;
+    /* a cut city: its ground ends at the line too (in squares of 125 m, like the whole one: see polyCut) */
+    let apron = null;
+    if (upTo && city.ground) {
+      const g = K.path(DU.RIDE_DATA).at(upTo);
+      apron = new T.Mesh(new T.PlaneGeometry(2500, 1250, 20, 10), city.ground.material);
+      apron.rotation.order = 'YXZ'; apron.rotation.set(-Math.PI / 2, Math.atan2(g.tx, g.tz), 0); // its long side lies along the line
+      apron.position.set(g.x - g.tx * 625, 0, g.z - g.tz * 625);
+      city.ground.visible = false;
+      city.group.add(apron);
+    }
+    return {
+      city, hemi, sun, light, fog, bg,
+      setLight(sunDir) {
+        hemi.color.copy(light.hemi); hemi.groundColor.copy(light.ground); hemi.intensity = light.hemiK;
+        sun.color.copy(light.sun); sun.intensity = light.sunK;
+        if (sunDir) sunDir.copy(light.dir);
+      },
+      setFog() { const f = scene.fog; f.color.copy(fog.color); f.near = fog.near; f.far = fog.far; },
+      show(on) { city.group.visible = !!on; },
+      dispose() {
+        city.group.visible = true;
+        if (scene.fog) { scene.fog.color.copy(fog.color); scene.fog.near = fog.near; scene.fog.far = fog.far; }
+        if (bg && scene.background && scene.background.isColor) scene.background.copy(bg);
+        if (apron) apron.geometry.dispose();
+        city.dispose();
+      },
+    };
+  }
+
+  DU.rideWorld = { build, home, homeWay };
 })();
