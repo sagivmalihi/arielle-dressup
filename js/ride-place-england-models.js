@@ -875,6 +875,21 @@
     u.update = function (dt, t) { spin.rotation.z = -((t * spd) % TAU); };
   };
 
+  /* a rainbow after the rain: an arch of six soft bands, opts.r (its outer radius, 60). It is not fogged (it stands far
+     away). show() fades it in, hide() out; opts.shown: false = it starts hidden */
+  MAKERS.rainbow = function (grp, u, o) {
+    const R = o.r || 60, w = R * 0.034, cols = ['#ff9aa8', '#ffc08a', '#ffe58a', '#a8e6a1', '#9fd2ff', '#c7b0ff'];
+    const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false });
+    const arc = new T.Mesh(geo('rainbow' + R, () => K.merge(cols.map((c, i) => K.g(new T.TorusGeometry(R - i * w * 1.9, w, 3, 48, PI), c, 0, 0, 0, 0, 0, 0, 1, 1, 0.3)))), mat);
+    grp.add(arc);
+    let want = o.shown === false ? 0 : 0.8, k = want;
+    mat.opacity = k; arc.visible = k > 0.01;
+    u.r = R; u.h = R;
+    u.show = function () { want = 0.8; };
+    u.hide = function () { want = 0; };
+    u.update = function (dt) { k = damp(k, want, 0.9, dt); mat.opacity = k; arc.visible = k > 0.01; };
+  };
+
   /* =====================================================================================
      the clock tower, the palace and its gates, the park
      ===================================================================================== */
@@ -1122,6 +1137,7 @@
                  opts.rails; userData.towers (z of each tower), .len, .clear { half, h }
      boat        0 sightseeing · 1 tug (opts.variant); rocks by itself; userData.len
      wheel       the big wheel, turning; opts.d, opts.speed; userData.hubY
+     rainbow     show(), hide() (it fades); opts.r, opts.shown: false
      clocktower  shows the real time; chime(secs), chiming(); userData.faceY
      palace      opts.w; the flag on it waves; userData.front (z of its balcony)
      gates       open(), close(), userData.isOpen; opts.w (inner, 13), opts.wing (railings to each side, 20)
