@@ -3,10 +3,12 @@
    so wider or taller screens just show more room), with real buttons laid over the things you can tap:
    wardrobe → new character · the girl → continue · wall of frames → gallery · window → shop · her bike → a ride (she picks where to) ·
    the tag on the bike → the bike workshop ·
-   sticker book → album · gift box → a surprise · jar of stars → the points.
+   sticker book → album · gift box → a surprise · jar of stars → the points · the cat and the plant → a little flourish
+   (and, with the jar, a secret code: see codeTap in mount).
      DU.room.html(o)   o = { title, points, muted, hero, hasWip, gallery[≤5 states], gift, albumHave, albumTotal }
      DU.room.mount(root)
-     DU.room.openGift(root, { stars }) → Promise */
+     DU.room.openGift(root, { stars }) → Promise
+     DU.room.secretStars(root, stars) → Promise   (the celebration of the secret code; app.js gives the stars) */
 (function () {
   'use strict';
   const DU = (window.DU = window.DU || {});
@@ -311,7 +313,9 @@
         <button class="room-hot room-album" data-act="album" style="${box(686, 388, 226, 150)}" aria-label="האלבום שלי">${tag('האלבום שלי' + count, 'lilac', off(120, 166, -2))}</button>
         <button class="room-hot room-wardrobe" data-act="new" style="${box(916, 160, 276, 560)}" aria-label="דמות חדשה">${tag(ico('sparkle') + 'דמות חדשה', 'big', off(120, 482, -3))}</button>
         <button class="room-hot room-jarbtn" type="button" style="${box(22, 44, 120, 140)}" aria-label="הכוכבים שלי"></button>
-        <div class="room-pointswrap" style="${at(196, 128)}"><div class="stars-pill room-points">${ico('star')}<span>${Number(o.points) || 0}</span></div></div>
+        <button class="room-hot room-catbtn" type="button" style="${box(728, 740, 168, 130)}" aria-label="החתול"></button>
+        <button class="room-hot room-plantbtn" type="button" style="${box(776, 590, 140, 148)}" aria-label="העציץ"></button>
+        <div class="room-pointswrap" style="${at(136, 128)}"><div class="stars-pill room-points">${ico('star')}<span>${Number(o.points) || 0}</span></div></div>
         <button class="room-hot room-bike" data-act="ride" style="${box(34, 468, 236, 196)}" aria-label="לצאת לרכיבה">${bikeSvg()}${tag(ico('bike') + 'לצאת לרכיבה', 'sky', off(128, -4, -4))}</button>
         ${DU.bike ? `<button class="room-hot room-garage" data-act="garage" style="${box(72, 330, 156, 80)}" aria-label="לעצב את האופניים">${tag(DU.bike.icon('wrench') + 'לעצב אופניים', 'rose', off(78, 40, 3))}</button>` : ''}
         ${o.gift ? `<button class="room-hot room-gift" data-act="gift" style="${box(92, 656, 164, 156)}" aria-label="הפתעה">${tag('הפתעה!', 'gold', off(116, -18, -6))}</button>` : ''}
@@ -395,15 +399,81 @@
     on('.room-gallery', 'pointerdown', () => once('room-wig', 900));
     on('.room-shop', 'pointerdown', () => { if (DU.fx) DU.fx.burst(scene, 33.3, 30, { count: 8, spread: 8, size: 2.6 }); });
     on('.room-album', 'pointerdown', () => once('room-bookhop', 700));
+    /* The secret star code: star jar, cat, plant, cat, jar (there and back), each tap less than 4 seconds after the one
+       before. Only the last five taps on these three count, so taps before them do not matter. When it is done, app.js
+       gives the stars (DU.app.secretCode) and the buffer starts empty again; a new room (after leaving) starts empty too. */
+    const CODE = ['jar', 'cat', 'plant', 'cat', 'jar'], CODE_GAP = 4000;
+    let taps = [];
+    const codeTap = (k) => {
+      taps.push({ k, t: Date.now() });
+      if (taps.length > CODE.length) taps.shift();
+      const done = taps.length === CODE.length && taps.every((p, i) => p.k === CODE[i] && (!i || p.t - taps[i - 1].t <= CODE_GAP));
+      if (done) taps = [];
+      return done;
+    };
     on('.room-jarbtn', 'click', () => {
       once('room-jig', 700);
-      [0, 2, 4].forEach((st, i) => snd.tone(784 * Math.pow(2, st / 12), { at: i * 0.09, dur: 0.28, vol: 0.14 }));
       if (DU.fx) DU.fx.burst(scene, 7.7, 14, { count: 8, spread: 7, size: 2.4, colors: ['#ffcc45', '#ffe08a', '#fff'] });
       const pill = root.querySelector('.room-points'); if (pill) { pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
+      const got = codeTap('jar') && DU.app && DU.app.secretCode ? DU.app.secretCode(root) : 0;
+      if (!got) [0, 2, 4].forEach((st, i) => snd.tone(784 * Math.pow(2, st / 12), { at: i * 0.09, dur: 0.28, vol: 0.14 }));
+    });
+    // the sleeping cat: a happy wiggle, a few little hearts and a soft "mew"
+    on('.room-catbtn', 'click', () => {
+      if (!reduced()) {
+        once('room-purr', 650);
+        if (DU.fx) DU.fx.burst(scene, 64.8, 83, { count: 3, spread: 4, size: 1.8, shape: 'heart', colors: ['#ff8fbd', '#ffc6de'], ms: 600 });
+      }
+      snd.tone(700, { dur: 0.13, type: 'triangle', vol: 0.09, slide: 1050 });
+      snd.tone(1050, { at: 0.12, dur: 0.26, type: 'triangle', vol: 0.08, slide: 620 });
+      codeTap('cat');
+    });
+    // the plant: its leaves rustle, with three soft notes falling like a chime
+    on('.room-plantbtn', 'click', () => {
+      if (!reduced()) once('room-rustle', 700);
+      [1175, 988, 880].forEach((f, i) => snd.tone(f, { at: i * 0.07, dur: 0.16, vol: 0.07 }));
+      codeTap('plant');
     });
     const gb = root.querySelector('.room-girlbtn');
     if (gb && !gb.dataset.act) gb.addEventListener('click', () => { snd.tone(660, { dur: 0.12, type: 'triangle', vol: 0.18, slide: 990 }); cheer('wave', 1400); });
   };
+
+  /* stars into the jar, the look shared by the gift and the secret code: "+N" pops up at `o.at`, little stars fly
+     from the points in `o.from` (in turn) into the jar, each with a tiny note as it lands, and the jar jigs.
+     o = { stars, at: [x, y], from: [[x, y], …], count, ms (one flight), mid: [fx, fy] (where the middle of a flight is,
+     as parts of the way across and up; the arc then bends to the right of it) } · scene units.
+     Calls done() when it is over (1650 ms for the gift's seven stars). */
+  function starsToJar(root, scene, o, done) {
+    const snd = DU.sound || { play() {}, tone() {} };
+    const su = scene.clientWidth / W, to = [96, 110], fly = o.ms || 820, mid = o.mid || [0, 0.45];
+    const end = 830 + fly + 85 * Math.max(0, o.count - 7);
+    const plus = document.createElement('div');
+    plus.className = 'room-plus';
+    plus.style.cssText = at(o.at[0], o.at[1]);
+    plus.innerHTML = `<span dir="ltr">+${o.stars}</span>${ico('star')}`;
+    scene.appendChild(plus);
+    if (plus.animate) plus.animate(
+      [{ transform: 'translate(-50%,-50%) translateY(70%) scale(.2)', opacity: 0, easing: 'cubic-bezier(.3,1.5,.5,1)' }, { transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1, offset: 0.24 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.34 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.84 }, { transform: 'translate(-50%,-50%) translateY(-40%) scale(.9)', opacity: 0 }],
+      { duration: end - 90, easing: 'linear', fill: 'forwards' });
+    for (let i = 0; i < o.count; i++) {
+      const from = o.from[i % o.from.length];
+      const sEl = document.createElement('span');
+      sEl.className = 'room-fly';
+      sEl.style.cssText = at(from[0], from[1]);
+      sEl.innerHTML = ico('star');
+      scene.appendChild(sEl);
+      const dx = (to[0] - from[0]) * su, dy = (to[1] - from[1]) * su, bend = (120 + Math.random() * 120) * su * (i % 2 ? 1 : 0.4);
+      const a = sEl.animate
+        ? sEl.animate(
+          [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(-50%,-50%) translate(${dx * mid[0] + bend}px, ${dy * mid[1]}px) scale(1.15) rotate(140deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(-50%,-50%) translate(${dx}px, ${dy}px) scale(.6) rotate(300deg)`, opacity: 1, offset: 0.94 }, { transform: `translate(-50%,-50%) translate(${dx}px, ${dy}px) scale(.1)`, opacity: 0 }],
+          { duration: fly, delay: 420 + i * 85, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' })
+        : null;
+      const land = () => { sEl.remove(); snd.tone(1568 * Math.pow(2, (i % 12) / 12), { dur: 0.09, vol: 0.09 }); };
+      if (a) a.onfinish = land; else setTimeout(land, fly + 80);
+    }
+    setTimeout(() => { if (root._once) root._once('room-jig', 700); }, 330 + fly);
+    setTimeout(() => { plus.remove(); done(); }, end);
+  }
 
   /* the surprise: the lid pops, sparkles, "+N" stars fly to the jar, and the box is gone */
   R.openGift = function (root, gift) {
@@ -417,38 +487,25 @@
       if (!scene || !btn || (M && M.reduced())) { finish(); return; }
       btn.disabled = true;
       root.classList.add('room-gift-open');
-      const su = scene.clientWidth / W;
       [0, 4, 7, 12].forEach((st, i) => snd.tone(660 * Math.pow(2, st / 12), { at: 0.12 + i * 0.07, dur: 0.45, vol: 0.13 }));
       setTimeout(() => DU.fx && DU.fx.burst(scene, 14.3, 78, { count: 16, spread: 15, size: 3 }), 220);
       if (root._cheer) root._cheer('cheer', 1500);
-      // "+N" pops up over the box
-      const plus = document.createElement('div');
-      plus.className = 'room-plus';
-      plus.style.cssText = at(186, 628);
-      plus.innerHTML = `<span dir="ltr">+${stars}</span>${ico('star')}`;
-      scene.appendChild(plus);
-      if (plus.animate) plus.animate(
-        [{ transform: 'translate(-50%,-50%) translateY(70%) scale(.2)', opacity: 0, easing: 'cubic-bezier(.3,1.5,.5,1)' }, { transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1, offset: 0.24 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.34 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.84 }, { transform: 'translate(-50%,-50%) translateY(-40%) scale(.9)', opacity: 0 }],
-        { duration: 1560, easing: 'linear', fill: 'forwards' });
-      // little stars fly from the box to the jar
-      const from = [172, 700], to = [96, 110];
-      for (let i = 0; i < 7; i++) {
-        const sEl = document.createElement('span');
-        sEl.className = 'room-fly';
-        sEl.style.cssText = at(from[0], from[1]);
-        sEl.innerHTML = ico('star');
-        scene.appendChild(sEl);
-        const dx = (to[0] - from[0]) * su, dy = (to[1] - from[1]) * su, bend = (120 + Math.random() * 120) * su * (i % 2 ? 1 : 0.4);
-        const a = sEl.animate
-          ? sEl.animate(
-            [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(-50%,-50%) translate(${bend}px, ${dy * 0.45}px) scale(1.15) rotate(140deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(-50%,-50%) translate(${dx}px, ${dy}px) scale(.6) rotate(300deg)`, opacity: 1, offset: 0.94 }, { transform: `translate(-50%,-50%) translate(${dx}px, ${dy}px) scale(.1)`, opacity: 0 }],
-            { duration: 820, delay: 420 + i * 85, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' })
-          : null;
-        const done = () => { sEl.remove(); snd.tone(1568 * Math.pow(2, i / 12), { dur: 0.09, vol: 0.09 }); };
-        if (a) a.onfinish = done; else setTimeout(done, 900);
-      }
-      setTimeout(() => { if (root._once) root._once('room-jig', 700); }, 1150);
-      setTimeout(() => { plus.remove(); finish(); }, 1650);
+      // "+N" pops up over the box, and little stars fly from the box to the jar
+      starsToJar(root, scene, { stars, at: [186, 628], from: [[172, 700]], count: 7 }, finish);
+    });
+  };
+
+  /* the secret code was found (app.js has given the stars): "+N" pops up by the jar, little stars fly into it from the
+     cat and the plant, a rising arpeggio, she cheers. With reduced motion only the notes play. */
+  R.secretStars = function (root, stars) {
+    const M = DU.motion, snd = DU.sound || { play() {}, tone() {} };
+    return new Promise((resolve) => {
+      const scene = root && root.querySelector && root.querySelector('.room-scene');
+      [0, 4, 7, 12, 16, 19, 24].forEach((st, i) => snd.tone(523.25 * Math.pow(2, st / 12), { at: 0.05 + i * 0.075, dur: 0.42, type: 'triangle', vol: 0.12 }));
+      if (!scene || (M && M.reduced())) { resolve(); return; }
+      if (root._cheer) root._cheer('cheer', 1500);
+      setTimeout(() => DU.fx && DU.fx.burst(scene, 18.3, 27.8, { count: 14, spread: 12, size: 2.8, colors: ['#ffcc45', '#ffe08a', '#fff', '#ff8fc0'] }), 180);
+      starsToJar(root, scene, { stars, at: [222, 252], from: [[806, 782], [850, 628]], count: 8, ms: 900, mid: [0.42, 0.68] }, resolve);
     });
   };
   /* the app passes the hero state to html(); remember it for safe poses */

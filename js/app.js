@@ -865,6 +865,20 @@
     DU.school.open({ host: app, state: clone(hero), onExit() { showHome(); setPointsUI(); } });
   }
 
+  /* ---------------- the secret star code in her room ----------------
+     room.js knows the taps (codeTap in DU.room.mount) and calls this when they are done: 10,000 stars every time,
+     up to a jar of 999,999. Returns how many stars it gave (0 = the jar is already full). */
+  const SECRET_STARS = 10000, MAX_STARS = 999999;
+  function secretCode(root) {
+    const add = Math.max(0, Math.min(SECRET_STARS, MAX_STARS - S.data.points));
+    if (!add) { toast('הצנצנת מלאה עד הסוף!'); return 0; }
+    S.addPoints(add);
+    toast('מצאת את הקוד הסודי!');
+    // the stars fly into the jar first; when they land the pill shows the new total and the confetti falls
+    Promise.resolve(DU.room && DU.room.secretStars ? DU.room.secretStars(root, add) : null).then(() => { setPointsUI(); confetti(130); });
+    return add;
+  }
+
   /* ---------------- one click handler for everything ---------------- */
   const actions = {
     home() { snd.play('tap'); showHome(); },
@@ -974,6 +988,6 @@
 
   /* ---------------- go ---------------- */
   snd.setMuted(S.data.mute);
-  DU.app = { showHome, showEditor, showPick, showGallery, showShop, showAlbum, showGarage, showSchool, showFly, startRound, finish, confetti, toast, confirm: confirmModal, startRide, pickPlace, loadRide, get state() { return st; }, get round() { return round; }, actions };
+  DU.app = { showHome, showEditor, showPick, showGallery, showShop, showAlbum, showGarage, showSchool, showFly, startRound, finish, confetti, toast, confirm: confirmModal, startRide, pickPlace, loadRide, secretCode, get state() { return st; }, get round() { return round; }, actions };
   showHome();
 })();
