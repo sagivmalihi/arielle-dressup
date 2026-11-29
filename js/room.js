@@ -3,8 +3,8 @@
    so wider or taller screens just show more room), with real buttons laid over the things you can tap:
    wardrobe → new character · the girl → continue · wall of frames → gallery · window → shop · her bike → a ride (she picks where to) ·
    the tag on the bike → the bike workshop ·
-   sticker book → album · gift box → a surprise · jar of stars → the points · the cat and the plant → a little flourish
-   (and, with the jar, a secret code: see codeTap in mount).
+   sticker book → album · gift box → a surprise · jar of stars → the points · the cat, the vanity mirror and the plant →
+   a little flourish (and the jar, the cat and the mirror hide a secret code: see codeTap in mount).
      DU.room.html(o)   o = { title, points, muted, hero, hasWip, gallery[≤5 states], gift, albumHave, albumTotal }
      DU.room.mount(root)
      DU.room.openGift(root, { stars }) → Promise
@@ -136,7 +136,8 @@
     s += `<path d="M324 610L318 694M476 610L482 694" stroke="#f0c8d8" stroke-width="9" stroke-linecap="round"/>`;
     s += `<rect x="314" y="578" width="172" height="36" rx="8" fill="#ffeaf1" stroke="#ecc4d6" stroke-width="2.5"/><path d="${DU.heartD(400, 590, 8)}" fill="#ffd060" stroke="#d9a030" stroke-width="1.6"/>`;
     s += `<path d="M400 566V540" stroke="#ffd060" stroke-width="7"/><circle cx="400" cy="498" r="52" fill="#ffd060" stroke="#d9a030" stroke-width="2.5"/><circle cx="400" cy="498" r="46" fill="url(#${u}mi)"/>`;
-    s += `<g clip-path="url(#${u}mc)"><path d="M352 520L404 446H424L372 520ZM392 548L440 480H450L402 548Z" fill="#fff" fill-opacity=".75"/></g>`;
+    s += `<g clip-path="url(#${u}mc)"><path d="M352 520L404 446H424L372 520ZM392 548L440 480H450L402 548Z" fill="#fff" fill-opacity=".75"/>` +
+      `<path class="room-glint" d="M366 556L410 440H430L386 556ZM392 556L436 440H442L398 556Z" fill="#fff" fill-opacity=".9"/></g>`; // the glint: off the glass until a tap sweeps it across
     s += DU.bow(400, 446, 0.62 * 30, '#ff9ec4', '#e0679d');
     s += `<rect x="304" y="564" width="192" height="15" rx="7.5" fill="#fff" stroke="#ecc4d6" stroke-width="2.5"/>`;
     s += `<rect x="326" y="536" width="24" height="28" rx="7" fill="#c9b3ff" stroke="#9a86d8" stroke-width="2"/><rect x="333" y="526" width="10" height="11" rx="2" fill="#ffd060" stroke="#d9a030" stroke-width="1.6"/><circle cx="338" cy="550" r="4" fill="#fff" fill-opacity=".7"/>`;
@@ -314,6 +315,7 @@
         <button class="room-hot room-wardrobe" data-act="new" style="${box(916, 160, 276, 560)}" aria-label="דמות חדשה">${tag(ico('sparkle') + 'דמות חדשה', 'big', off(120, 482, -3))}</button>
         <button class="room-hot room-jarbtn" type="button" style="${box(22, 44, 120, 140)}" aria-label="הכוכבים שלי"></button>
         <button class="room-hot room-catbtn" type="button" style="${box(728, 740, 168, 130)}" aria-label="החתול"></button>
+        <button class="room-hot room-mirrorbtn" type="button" style="${box(342, 428, 116, 128)}" aria-label="המראה"></button>
         <button class="room-hot room-plantbtn" type="button" style="${box(776, 590, 140, 148)}" aria-label="העציץ"></button>
         <div class="room-pointswrap" style="${at(136, 128)}"><div class="stars-pill room-points">${ico('star')}<span>${Number(o.points) || 0}</span></div></div>
         <button class="room-hot room-bike" data-act="ride" style="${box(34, 468, 236, 196)}" aria-label="לצאת לרכיבה">${bikeSvg()}${tag(ico('bike') + 'לצאת לרכיבה', 'sky', off(128, -4, -4))}</button>
@@ -399,10 +401,11 @@
     on('.room-gallery', 'pointerdown', () => once('room-wig', 900));
     on('.room-shop', 'pointerdown', () => { if (DU.fx) DU.fx.burst(scene, 33.3, 30, { count: 8, spread: 8, size: 2.6 }); });
     on('.room-album', 'pointerdown', () => once('room-bookhop', 700));
-    /* The secret star code: star jar, cat, plant, cat, jar (there and back), each tap less than 4 seconds after the one
-       before. Only the last five taps on these three count, so taps before them do not matter. When it is done, app.js
-       gives the stars (DU.app.secretCode) and the buffer starts empty again; a new room (after leaving) starts empty too. */
-    const CODE = ['jar', 'cat', 'plant', 'cat', 'jar'], CODE_GAP = 4000;
+    /* The secret star code: star jar, cat, mirror, cat, jar (there and back), each tap less than 4 seconds after the one
+       before. Only the last five taps on these three count (the plant is not one of them), so taps before them do not
+       matter. When it is done, app.js gives the stars (DU.app.secretCode) and the buffer starts empty again; a new room
+       (after leaving) starts empty too. */
+    const CODE = ['jar', 'cat', 'mirror', 'cat', 'jar'], CODE_GAP = 4000;
     let taps = [];
     const codeTap = (k) => {
       taps.push({ k, t: Date.now() });
@@ -428,11 +431,20 @@
       snd.tone(1050, { at: 0.12, dur: 0.26, type: 'triangle', vol: 0.08, slide: 620 });
       codeTap('cat');
     });
-    // the plant: its leaves rustle, with three soft notes falling like a chime
+    // the vanity mirror: a glint sweeps across the glass, a few sparkles, a soft bright "ting"
+    on('.room-mirrorbtn', 'click', () => {
+      if (!reduced()) {
+        once('room-shine', 650);
+        if (DU.fx) DU.fx.burst(scene, 33.3, 55.3, { count: 5, spread: 5, size: 1.8, colors: ['#fff', '#fff6c4', '#cfe9ff'], ms: 600 });
+      }
+      snd.tone(1760, { dur: 0.3, vol: 0.09 });
+      snd.tone(2637, { at: 0.07, dur: 0.34, vol: 0.06 });
+      codeTap('mirror');
+    });
+    // the plant (not part of the code): its leaves rustle, with three soft notes falling like a chime
     on('.room-plantbtn', 'click', () => {
       if (!reduced()) once('room-rustle', 700);
       [1175, 988, 880].forEach((f, i) => snd.tone(f, { at: i * 0.07, dur: 0.16, vol: 0.07 }));
-      codeTap('plant');
     });
     const gb = root.querySelector('.room-girlbtn');
     if (gb && !gb.dataset.act) gb.addEventListener('click', () => { snd.tone(660, { dur: 0.12, type: 'triangle', vol: 0.18, slide: 990 }); cheer('wave', 1400); });
@@ -452,6 +464,9 @@
     plus.style.cssText = at(o.at[0], o.at[1]);
     plus.innerHTML = `<span dir="ltr">+${o.stars}</span>${ico('star')}`;
     scene.appendChild(plus);
+    // on a narrow phone it would reach past the left edge of the screen (it grows 14% at its peak): nudge it in
+    const pr = plus.getBoundingClientRect(), edge = pr.left - pr.width * 0.07 - 4;
+    if (edge < 0) plus.style.marginLeft = Math.ceil(-edge) + 'px';
     if (plus.animate) plus.animate(
       [{ transform: 'translate(-50%,-50%) translateY(70%) scale(.2)', opacity: 0, easing: 'cubic-bezier(.3,1.5,.5,1)' }, { transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1, offset: 0.24 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.34 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.84 }, { transform: 'translate(-50%,-50%) translateY(-40%) scale(.9)', opacity: 0 }],
       { duration: end - 90, easing: 'linear', fill: 'forwards' });
@@ -496,7 +511,7 @@
   };
 
   /* the secret code was found (app.js has given the stars): "+N" pops up by the jar, little stars fly into it from the
-     cat and the plant, a rising arpeggio, she cheers. With reduced motion only the notes play. */
+     cat and the mirror, a rising arpeggio, she cheers. With reduced motion only the notes play. */
   R.secretStars = function (root, stars) {
     const M = DU.motion, snd = DU.sound || { play() {}, tone() {} };
     return new Promise((resolve) => {
@@ -505,7 +520,7 @@
       if (!scene || (M && M.reduced())) { resolve(); return; }
       if (root._cheer) root._cheer('cheer', 1500);
       setTimeout(() => DU.fx && DU.fx.burst(scene, 18.3, 27.8, { count: 14, spread: 12, size: 2.8, colors: ['#ffcc45', '#ffe08a', '#fff', '#ff8fc0'] }), 180);
-      starsToJar(root, scene, { stars, at: [222, 252], from: [[806, 782], [850, 628]], count: 8, ms: 900, mid: [0.42, 0.68] }, resolve);
+      starsToJar(root, scene, { stars, at: [222, 252], from: [[806, 782], [400, 498]], count: 8, ms: 900, mid: [0.42, 0.68] }, resolve);
     });
   };
   /* the app passes the hero state to html(); remember it for safe poses */
