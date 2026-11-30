@@ -206,9 +206,11 @@
     cands.push([/צבעים/, 'איזה צבעים!'], [/סטייל/, 'איזה סטייל!']);
     const used = [fav, cat].join(' ');
     const pick = cands.find(([re]) => !re.test(used)) || cands[cands.length - 1];
+    // the first judge rates the challenge; in a free design (no challenge) she rates the outfit: all of it, with shoes = 5
+    const first = theme ? (count >= 3 ? 5 : 4) : outfit && outfit.pts >= 100 ? 5 : 4;
     return {
       say: [cat, pick[1], fav],
-      stars: [count >= 3 ? 5 : 4, det && det.pts >= 150 ? 5 : 4, 5],
+      stars: [first, det && det.pts >= 150 ? 5 : 4, 5],
     };
   }
 

@@ -109,4 +109,17 @@
     const list = DU.THEMES.filter((t) => t.id !== lastId);
     return pick(list).id;
   };
+
+  /* Does a new design get a challenge? Only now and then: most designs are free designs.
+     since = how many designs she started since her last challenge (store: sinceChallenge).
+     0 (the design before had a challenge): never, so two challenges never come one after the other;
+     1 or 2: by chance; 3 or more: always, so there are never more than three free designs in a row. */
+  DU.CHALLENGE_CHANCE_1 = 0.4; // one free design since the last challenge
+  DU.CHALLENGE_CHANCE_2 = 0.6; // two
+  DU.CHALLENGE_CHANCE_3 = 1; // three or more
+  DU.rollChallenge = function (since, rnd = Math.random) {
+    const n = Math.floor(+since) || 0;
+    const p = n <= 0 ? 0 : n === 1 ? DU.CHALLENGE_CHANCE_1 : n === 2 ? DU.CHALLENGE_CHANCE_2 : DU.CHALLENGE_CHANCE_3;
+    return p >= 1 || (p > 0 && rnd() < p);
+  };
 })();

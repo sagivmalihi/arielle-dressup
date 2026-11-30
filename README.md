@@ -24,7 +24,7 @@ lines up on every height and build.
 | `js/catalog.js` | item registry, palette, the challenges (places and styles), the base girls, body colors |
 | `js/species.js` | the special characters (a wolf, a capybara): fur, an animal head, ears and a tail on the same body, so every item fits them |
 | `js/render.js` | layer order, the card, thumbnails |
-| `js/score.js` | the "סיימתי" rating and the "invested" rule |
+| `js/score.js` | the "סיימתי" rating, the "invested" rule, and when a design gets a challenge (`DU.rollChallenge`) |
 | `js/props.js` | more things to hold, and the pets and objects that stand next to her (`side` slot) |
 | `js/motion.js` | moving a rigged girl (`renderCard(state, { rig: true })`): poses (and the list she chooses from, `DU.POSE_LIST`), hop, blink, sparkles |
 | `js/room.js`, `js/icons.js` | the home screen (her room) and the hand-drawn icon set. The room hides a secret star code, a few taps on things in the room that fill her jar with stars: the order is in `codeTap` in `DU.room.mount` (`js/room.js`), and `DU.app.secretCode` (`js/app.js`) gives the stars |
@@ -41,6 +41,19 @@ lines up on every height and build.
 To add an item, add an object to one of the `DU.addItems([...])` lists: `id`, `slot`,
 Hebrew `name`, theme `tags`, `price` (0 = free, more = shop), `color`, and a `draw(R, P, ctx)`
 that returns SVG.
+
+### The challenge
+
+Only some designs come with a challenge ("האתגר": a place or a style from `DU.THEMES`); most are
+free designs ("עיצוב חופשי"). The rule is `DU.rollChallenge` in `js/score.js`, with its chances as
+constants next to it: the design right after a challenge is always free, the next one gets a challenge
+with chance 40%, the one after that 60%, and the fourth always does. So two challenges never come one
+after the other, and there are never more than three free designs in a row (about one design in three
+has a challenge). The store counts the designs since the last challenge (`sinceChallenge`). A challenge
+design opens with the "האתגר שלך" pop-up, marks the things that fit it, offers the "רק לאתגר" filter and
+gives the challenge line of the score. The chip at the top of the editor opens a dialog where she can
+ask for a challenge in a free design ("רוצה אתגר"), or change or drop the challenge ("אתגר אחר",
+"בלי אתגר"). A character re-opened from the gallery keeps the challenge she was made with, or stays free.
 
 ## The bike ride
 

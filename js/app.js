@@ -41,7 +41,8 @@
   const title = () => (S.data.title || '').trim() || DEFAULT_TITLE;
   const muteIcon = () => (S.data.mute ? ico('mute', '🔇') : ico('sound', '🔊'));
   const starIco = () => ico('star', '⭐');
-  const theme = () => DU.THEMES.find((t) => t.id === (round && round.theme)) || DU.THEMES[0];
+  const themeById = (id) => (id && DU.THEMES.find((t) => t.id === id)) || null;
+  const theme = () => themeById(round && round.theme); // null = a free design, with no challenge
   const ownsItem = (it) => !it.price || S.owns('item:' + it.id);
   const ownsHair = (h) => !h.price || S.owns('hair:' + h.id);
   const ownsHC = (c) => c[0] === '#' || S.owns('hc:' + c);
@@ -179,17 +180,20 @@
   function startRound(girlId) {
     const g = (DU.baseOf && DU.baseOf(girlId)) || DU.GIRLS[0];
     st = girlState(g);
-    round = { theme: DU.pickTheme(S.data.lastTheme), awarded: 0, gid: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36) };
-    S.data.lastTheme = round.theme;
+    // a challenge comes only now and then (DU.rollChallenge in score.js); the other designs are free designs
+    const d = S.data, since = Math.floor(+d.sinceChallenge) || 0, challenge = DU.rollChallenge(since);
+    round = { theme: challenge ? DU.pickTheme(d.lastTheme) : null, awarded: 0, gid: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36) };
+    if (challenge) { d.lastTheme = round.theme; d.sinceChallenge = 0; } else d.sinceChallenge = since + 1;
     ui.cat = 'clothes'; ui.sub.clothes = 'top';
     saveWip();
     showEditor();
-    themeModal(true);
+    if (round.theme) themeModal(true);
   }
 
   /* ---------------- editor ---------------- */
   function showEditor() {
     screen = 'editor'; closeAll();
+    if (!theme()) ui.only = false; // the "רק לאתגר" filter belongs to a challenge
     app.innerHTML = `
       <div class="editor">
         <div class="topbar">
@@ -223,8 +227,12 @@
   }
   function drawTheme() {
     const t = theme(), el = $('#themeChip');
-    if (el) el.innerHTML = `<span class="ico">${t.icon}</span><span>האתגר: ${esc(themeLabel(t))}</span><small>${esc(t.hint)}</small>`;
+    if (!el) return;
+    el.innerHTML = t ? `<span class="ico">${t.icon}</span><span>האתגר: ${esc(themeLabel(t))}</span><small>${esc(t.hint)}</small>`
+      : `<span class="ico">${ico('sparkle', '✨')}</span><span>עיצוב חופשי</span><small>מעצבים מה שבא לך!</small>`;
   }
+  /* the challenge came, changed or went: the chip, the badges and the filter follow */
+  function redrawTheme() { drawTheme(); drawPanel(true); drawHair(true); }
   function drawCats() {
     $('#cats').innerHTML = CATS.map((c) => `<button class="cat ${ui.cat === c.id ? 'on' : ''}" data-act="cat" data-id="${c.id}"><span class="ico">${ico(c.id, c.ico)}</span>${c.name}</button>`).join('');
   }
@@ -290,14 +298,15 @@
       return `<div class="grid">${none(sub)}${opts.map((id) => tile(faceThumb((b) => (b.makeup[sub] = id), sub + id), `data-act="makeup" data-k="${sub}" data-id="${id}"`, st.makeup[sub] === id ? 'on' : '')).join('')}</div>`;
     }
     if (cat === 'bg') {
-      return `<div class="grid">${DU.backgrounds.map((b) => tile(bgThumb(b) + `<span class="label">${esc(b.name)}</span>` + (ownsBg(b) ? '' : lockTag(b.price)) + (DU.fits('bg', b, t.id) ? `<span class="badge">${t.icon}</span>` : ''),
+      return `<div class="grid">${DU.backgrounds.map((b) => tile(bgThumb(b) + `<span class="label">${esc(b.name)}</span>` + (ownsBg(b) ? '' : lockTag(b.price)) + (t && DU.fits('bg', b, t.id) ? `<span class="badge">${t.icon}</span>` : ''),
         `data-act="bg" data-id="${b.id}"`, 'bg ' + (st.bg === b.id ? 'on ' : '') + (ownsBg(b) ? '' : 'locked'))).join('')}</div>`;
     }
     // clothes / accessories
     const slot = sub;
     const worn = st.wear[slot];
     let list = DU.items.filter((it) => it.slot === slot).sort((a, b) => (ownsItem(a) ? 0 : 1) - (ownsItem(b) ? 0 : 1) || (a.price ? 1 : 0) - (b.price ? 1 : 0));
-    if (ui.only) list = list.filter((it) => it.tags.includes(t.id) || (worn && worn.id === it.id));
+    const only = ui.only && !!t; // a free design has no challenge to filter by
+    if (only) list = list.filter((it) => it.tags.includes(t.id) || (worn && worn.id === it.id));
     let html = '';
     if (slot === 'top' || slot === 'bottom') {
       html += `<div class="toggle"><button class="${st.tuck ? 'on' : ''}" data-act="tuck" data-v="1">${ico('tuckin', '👕')} חולצה בפנים</button><button class="${!st.tuck ? 'on' : ''}" data-act="tuck" data-v="0">${ico('tuckout', '👚')} חולצה בחוץ</button></div>`;
@@ -305,11 +314,11 @@
     html += `<div class="grid">${tile(ico('none', '🚫'), `data-act="wear" data-slot="${slot}" data-id="" aria-label="בלי"`, 'none ' + (!worn ? 'on' : ''))}`;
     html += list.map((it) => {
       const on = worn && worn.id === it.id, own = ownsItem(it);
-      return tile(itemThumb(it, on ? worn.c : lastColor[it.id]) + (own ? (it.price ? `<span class="new">${ico('sparkle', '✨')}</span>` : '') : lockTag(it.price)) + (it.tags.includes(t.id) ? `<span class="badge">${t.icon}</span>` : ''),
+      return tile(itemThumb(it, on ? worn.c : lastColor[it.id]) + (own ? (it.price ? `<span class="new">${ico('sparkle', '✨')}</span>` : '') : lockTag(it.price)) + (t && it.tags.includes(t.id) ? `<span class="badge">${t.icon}</span>` : ''),
         `data-act="wear" data-slot="${slot}" data-id="${it.id}" aria-label="${esc(it.name)}"`, (on ? 'on ' : '') + (own ? '' : 'locked'));
     }).join('');
     html += '</div>';
-    if (ui.only && !list.some((it) => it.tags.includes(t.id))) html += `<div class="hint-box">${t.icon} אין כאן משהו לאתגר הזה.<br>נסי קטגוריה אחרת!</div>`;
+    if (only && !list.some((it) => it.tags.includes(t.id))) html += `<div class="hint-box">${t.icon} אין כאן משהו לאתגר הזה.<br>נסי קטגוריה אחרת!</div>`;
     return html;
   }
   function colorsRow() {
@@ -329,7 +338,8 @@
     const subs = $('.subs', body), subScroll = keepScroll && subs ? subs.scrollLeft : null;
     const cols = $('.colors', body), colScroll = keepScroll && cols ? cols.scrollLeft : 0;
     let html = '';
-    const filterChip = ui.cat === 'clothes' || ui.cat === 'acc' ? `<button class="sub only ${ui.only ? 'on' : ''}" data-act="only" aria-pressed="${ui.only}">${theme().icon} רק לאתגר</button>` : '';
+    const t = theme(); // no challenge, no "רק לאתגר"
+    const filterChip = t && (ui.cat === 'clothes' || ui.cat === 'acc') ? `<button class="sub only ${ui.only ? 'on' : ''}" data-act="only" aria-pressed="${ui.only}">${t.icon} רק לאתגר</button>` : '';
     if (SUBS[ui.cat]) html += `<div class="subs">${filterChip}${SUBS[ui.cat].map(([id, em, nm]) => `<button class="sub ${ui.sub[ui.cat] === id ? 'on' : ''}" data-act="sub" data-id="${id}">${ico(id === 'sparkle' ? 'glitter' : id, em)} ${nm}</button>`).join('')}</div>`;
     html += `<div class="grid-scroll" id="gridScroll">${panelContent()}</div>` + colorsRow();
     body.innerHTML = html;
@@ -344,7 +354,7 @@
     const sa = keepScroll && a ? a.scrollLeft : null, sb = keepScroll && b ? b.scrollLeft : null;
     const th = theme();
     const noHair = DU.species && DU.species(st) ? tile(hairThumb('none'), 'data-act="hair" data-id="none" aria-label="בלי שיער"', st.hair.style === 'none' ? 'on' : '') : ''; // a special character can go with just her fur
-    const styles = noHair + DU.HAIRS.map((h) => tile(hairThumb(h.id) + (ownsHair(h) ? '' : lockTag(h.price)) + (DU.fits('hair', h, th.id) ? `<span class="badge">${th.icon}</span>` : ''), `data-act="hair" data-id="${h.id}" aria-label="${esc(h.name)}"`, (st.hair.style === h.id ? 'on ' : '') + (ownsHair(h) ? '' : 'locked'))).join('');
+    const styles = noHair + DU.HAIRS.map((h) => tile(hairThumb(h.id) + (ownsHair(h) ? '' : lockTag(h.price)) + (th && DU.fits('hair', h, th.id) ? `<span class="badge">${th.icon}</span>` : ''), `data-act="hair" data-id="${h.id}" aria-label="${esc(h.name)}"`, (st.hair.style === h.id ? 'on ' : '') + (ownsHair(h) ? '' : 'locked'))).join('');
     const colors = DU.HAIR_COLORS.concat(DU.HAIR_SPECIAL).map((c) => `<button class="sw ${st.hair.color === c ? 'on' : ''} ${ownsHC(c) ? '' : 'locked'}" style="background:${DU.swatchCss(c)}" data-act="haircolor" data-c="${c}" aria-label="צבע שיער"></button>`).join('');
     el.innerHTML = `<div class="hair-label"><span class="ico">${ico('hair', '💇‍♀️')}</span>שיער</div><div class="hair-styles">${styles}</div><div class="hair-colors">${colors}</div>`;
     if (sa != null) $('.hair-styles', el).scrollLeft = sa;
@@ -444,17 +454,37 @@
   }
   function themeModal(intro) {
     const t = theme();
+    if (!t) return freeModal();
     const m = openModal(`
       <div class="modal">
         <div class="big-ico">${t.icon}</div>
         <h3>${intro ? 'האתגר שלך:' : 'האתגר:'} ${esc(themeLabel(t))}</h3>
         <p>${esc(t.hint)}<br>בגדים, אביזרים ותסרוקות עם הסימן ${t.icon} נותנים עוד כוכבים ${starIco()}</p>
         <div class="row"><button class="btn big" data-act="close">יאללה!</button></div>
-        ${intro ? '' : `<div class="row"><button class="btn white small" data-act="other">${ico('dice', '🎲')} אתגר אחר</button></div>`}
+        ${intro ? '' : `<div class="row"><button class="btn white small" data-act="other">${ico('dice', '🎲')} אתגר אחר</button><button class="btn white small" data-act="no-theme">${ico('sparkle', '✨')} בלי אתגר</button></div>`}
       </div>`, {
-      other() { round.theme = DU.pickTheme(round.theme); S.data.lastTheme = round.theme; saveWip(); closeModal(m); drawTheme(); drawPanel(true); drawHair(true); themeModal(true); },
+      other() { round.theme = DU.pickTheme(round.theme); S.data.lastTheme = round.theme; saveWip(); closeModal(m); redrawTheme(); themeModal(true); },
+      // this design becomes a free design (sinceChallenge and lastTheme stay as they are)
+      'no-theme'() { round.theme = null; ui.only = false; saveWip(); closeModal(m); redrawTheme(); snd.play('tab'); },
     });
     if (intro) snd.play('pick');
+  }
+  /* the chip of a free design: no challenge this time, but she can ask for one */
+  function freeModal() {
+    const m = openModal(`
+      <div class="modal">
+        <div class="big-ico">${ico('sparkle', '✨')}</div>
+        <h3>עיצוב חופשי</h3>
+        <p>הפעם אין אתגר, אז את מעצבת כל מה שבא לך!</p>
+        <div class="row"><button class="btn big" data-act="close">יאללה!</button></div>
+        <div class="row"><button class="btn white small" data-act="want-theme">${ico('dice', '🎲')} רוצה אתגר</button></div>
+      </div>`, {
+      'want-theme'() {
+        const d = S.data;
+        round.theme = DU.pickTheme(d.lastTheme); d.lastTheme = round.theme; d.sinceChallenge = 0;
+        saveWip(); closeModal(m); redrawTheme(); themeModal(true);
+      },
+    });
   }
   function confirmModal(text, yes, no, onYes) {
     const m = openModal(`<div class="modal"><p style="font-size:22px;font-weight:800">${text}</p><div class="row"><button class="btn" data-act="yes">${yes}</button><button class="btn white" data-act="close">${no}</button></div></div>`,
@@ -644,8 +674,9 @@
       edit() {
         st = clone(g.state);
         if (!st.makeup) st.makeup = { blush: null, shadow: null, lips: null, sparkle: null };
-        round = { theme: DU.pickTheme(g.theme), awarded: g.awarded || g.score || 0, gid: g.id, saved: true };
-        ui.cat = 'clothes'; saveWip(); showEditor(); themeModal(true);
+        // she keeps what she was made with: her own challenge (if it still exists), or a free design
+        round = { theme: themeById(g.theme) ? g.theme : null, awarded: g.awarded || g.score || 0, gid: g.id, saved: true };
+        ui.cat = 'clothes'; saveWip(); showEditor();
       },
       photo() { photoModal(g.state); },
       del() { confirmModal('למחוק אותה מהגלריה?', 'כן, למחוק', 'לא', () => { S.removeGallery(id); if (S.data.wip && S.data.wip.round && S.data.wip.round.gid === id) S.data.wip.round.saved = false; closeAll(); showGallery(); snd.play('off'); }); },
@@ -894,7 +925,7 @@
       if (w && !w.round.saved && DU.effort(w.state).total >= 3) confirmModal('להתחיל דמות חדשה?<br><small>הדמות שבאמצע לא נשמרה בגלריה.</small>', 'כן, דמות חדשה', 'להמשיך איתה', showPick);
       else showPick();
     },
-    continue() { snd.play('tap'); const w = S.data.wip; if (!w) return; st = w.state; round = w.round; if (!st.makeup) st.makeup = {}; showEditor(); },
+    continue() { snd.play('tap'); const w = S.data.wip; if (!w) return; st = w.state; round = w.round; if (!st.makeup) st.makeup = {}; if (round && !theme()) round.theme = null; showEditor(); },
     gallery() { snd.play('tap'); showGallery(); },
     shop() { snd.play('tap'); showShop(); },
     album() { snd.play('tap'); showAlbum(); },
@@ -920,7 +951,7 @@
     cat(el) { ui.cat = el.dataset.id; autoZoom(); snd.play('tab'); drawCats(); drawPanel(); drawStage(); },
     sub(el) { ui.sub[ui.cat] = el.dataset.id; autoZoom(); snd.play('tab'); drawPanel(); drawStage(); },
     zoom() { ui.zoom = !ui.zoom; snd.play('tap'); drawStage(); },
-    only() { ui.only = !ui.only; snd.play('tab'); drawPanel(true); },
+    only() { if (!theme()) return; ui.only = !ui.only; snd.play('tab'); drawPanel(true); },
     name() { snd.play('tap'); nameModal(); },
     theme() { snd.play('tap'); themeModal(false); },
     done() { finish(); },

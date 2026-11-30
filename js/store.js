@@ -4,8 +4,9 @@
   const DU = (window.DU = window.DU || {});
   const KEY = 'arielle-dressup.v1';
   /* album: item id → 1 (sticker earned) · albumDone: page id → 1 (prize taken) · secrets: secret id → 1 (found)
-     gift: null | { stars } a surprise waiting in her room */
-  const fresh = () => ({ v: 1, points: 0, owned: {}, gallery: [], wip: null, mute: false, title: '', lastTheme: null, seenHelp: false, album: {}, albumDone: {}, secrets: {}, gift: null });
+     gift: null | { stars } a surprise waiting in her room
+     lastTheme: her last real challenge · sinceChallenge: designs started since that challenge (DU.rollChallenge) */
+  const fresh = () => ({ v: 1, points: 0, owned: {}, gallery: [], wip: null, mute: false, title: '', lastTheme: null, sinceChallenge: 0, seenHelp: false, album: {}, albumDone: {}, secrets: {}, gift: null });
 
   let data = fresh();
   let ok = true;
@@ -14,6 +15,7 @@
     if (raw) data = Object.assign(fresh(), JSON.parse(raw));
     ['owned', 'album', 'albumDone', 'secrets'].forEach((k) => { if (!data[k] || typeof data[k] !== 'object') data[k] = {}; });
     if (!Array.isArray(data.gallery)) data.gallery = [];
+    if (typeof data.sinceChallenge !== 'number' || !(data.sinceChallenge >= 0)) data.sinceChallenge = 0; // saved before the challenges became sporadic
   } catch (e) { ok = false; }
 
   let timer = null;
